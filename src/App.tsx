@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { LandingPage } from './components/LandingPage';
 import { LocationRiskPanel } from './components/LocationRiskPanel';
 import { MapView } from './components/MapView';
 import { Sidebar } from './components/Sidebar';
@@ -7,6 +8,7 @@ import { findNearestProvince } from './data/turkeyProvinces';
 import { readCogPixelAt } from './lib/cogReader';
 import { loadStaticLiveFeeds, refreshEarthquakesLiveFromBrowser } from './lib/liveEvents';
 import { fetchOpenMeteoPlaceReport } from './lib/openMeteo';
+import { fetchCurrentUser, logoutWorkcase, WorkcaseUser } from './lib/workcaseAuth';
 import {
   CogReadResult,
   LiveFeedsState,
@@ -35,6 +37,10 @@ const INITIAL_FEEDS: LiveFeedsState = {
 };
 
 export default function App() {
+  const [user, setUser] = useState<WorkcaseUser | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [view, setView] = useState<'landing' | 'map'>('landing');
+
   const [liveFeeds, setLiveFeeds] = useState<LiveFeedsState>(INITIAL_FEEDS);
   const [refreshingLive, setRefreshingLive] = useState(false);
 
@@ -62,7 +68,24 @@ export default function App() {
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    fetchCurrentUser().then((current) => {
+      setUser(current);
+      setAuthLoading(false);
+    });
     loadStaticLiveFeeds().then(setLiveFeeds);
+  }, []);
+
+  const handleAuthSuccess = useCallback((loggedInUser: WorkcaseUser) => {
+    setUser(loggedInUser);
+    setView('map');
+  }, []);
+
+  const handleLogout = useCallback(async () => {
+    await logoutWorkcase();
+    setUser(null);
+    setView('landing');
+    setSelectedLocation(null);
+    setVectorInspectResult(null);
   }, []);
 
   const handleRefreshLive = useCallback(async () => {
@@ -123,12 +146,10 @@ export default function App() {
     [activeLayer]
   );
 
-  // Clear vector feature inspect when switching layers or closing panel
   useEffect(() => {
     setVectorInspectResult(null);
   }, [activeLayer?.id]);
 
-  // Re-read active COG pixel if user switches layers while a location is open
   useEffect(() => {
     if (!selectedLocation || !activeLayer?.cogUrl) {
       setCogResult(null);
@@ -136,6 +157,21 @@ export default function App() {
     }
     readCogPixelAt(activeLayer, selectedLocation.lon, selectedLocation.lat).then(setCogResult);
   }, [activeLayer, selectedLocation]);
+
+  if (!user || view === 'landing') {
+    return (
+      <LandingPage
+        user={user}
+        authLoading={authLoading}
+        liveFeeds={liveFeeds}
+        onAuthSuccess={handleAuthSuccess}
+        onEnterMap={() => {
+          if (user) setView('map');
+        }}
+        onLogout={handleLogout}
+      />
+    );
+  }
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
@@ -166,6 +202,9 @@ export default function App() {
         onPickProvince={(p) => inspectLocation(p.lat, p.lon, `${p.name} (${p.region})`, p, 8.8)}
         onPickCoordinate={(lat, lon, label) => inspectLocation(lat, lon, label, undefined, 9.2)}
         onOpenSources={() => setSourcesOpen(true)}
+        user={user}
+        onOpenLanding={() => setView('landing')}
+        onLogout={handleLogout}
       />
 
       {selectedLocation && (
@@ -176,6 +215,7 @@ export default function App() {
           loading={reportLoading}
           error={reportError}
           cogResult={cogResult ?? vectorInspectResult}
+          user={user}
           onClose={() => {
             setSelectedLocation(null);
             setVectorInspectResult(null);

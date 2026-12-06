@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import {
   AlertTriangle,
   CloudRain,
   Droplets,
   ExternalLink,
+  FileDown,
+  Loader2,
   MapPin,
   Mountain,
   Waves,
@@ -11,6 +14,7 @@ import {
 } from 'lucide-react';
 import { getPortalsForProvince } from '../data/turkeyIrapProfiles';
 import { describeWeatherCode } from '../lib/openMeteo';
+import { WorkcaseUser } from '../lib/workcaseAuth';
 import {
   CogReadResult,
   LiveFeedsState,
@@ -25,6 +29,7 @@ interface LocationRiskPanelProps {
   loading: boolean;
   error: string | null;
   cogResult: CogReadResult | null;
+  user?: WorkcaseUser | null;
   onClose: () => void;
 }
 
@@ -48,8 +53,25 @@ export function LocationRiskPanel({
   loading,
   error,
   cogResult,
+  user,
   onClose,
 }: LocationRiskPanelProps) {
+  const [pdfExporting, setPdfExporting] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+
+  const handleDownloadPdf = async () => {
+    setPdfExporting(true);
+    setPdfError(null);
+    try {
+      const { exportLocationRiskPdf } = await import('../lib/pdfReport');
+      await exportLocationRiskPdf({ location, liveFeeds, report, cogResult, user });
+    } catch (err) {
+      setPdfError(err instanceof Error ? err.message : 'PDF raporu oluşturulamadı.');
+    } finally {
+      setPdfExporting(false);
+    }
+  };
+
   const provincePlate = location.province?.plate;
   const mgmAlerts = provincePlate
     ? liveFeeds.mgmWarnings.warnings.filter((w) => w.plate === provincePlate)
@@ -95,6 +117,25 @@ export function LocationRiskPanel({
 
       {/* Body */}
       <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3.5">
+        <div>
+          <button
+            type="button"
+            onClick={handleDownloadPdf}
+            disabled={loading || pdfExporting}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-emerald-500 px-3.5 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-sky-500/15 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {pdfExporting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <FileDown className="h-4 w-4" />
+            )}
+            <span>{pdfExporting ? 'PDF Raporu Hazırlanıyor...' : 'PDF Risk Raporu İndir'}</span>
+          </button>
+          {pdfError && (
+            <p className="mt-1.5 text-[11px] text-red-300">{pdfError}</p>
+          )}
+        </div>
+
         {cogResult && cogResult.status === 'ok' && (
           <div className="rounded-xl border border-sky-500/40 bg-sky-500/10 p-3">
             <div className="text-[11px] font-medium text-sky-300">

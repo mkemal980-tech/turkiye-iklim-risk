@@ -5,8 +5,10 @@ import {
   ChevronLeft,
   ChevronRight,
   GitBranch,
+  Home,
   Info,
   Layers,
+  LogOut,
   MapPin,
   RefreshCw,
   Search,
@@ -14,6 +16,7 @@ import {
 } from 'lucide-react';
 import { CATEGORY_LABELS, RISK_LAYERS } from '../data/layers';
 import { searchProvinces } from '../data/turkeyProvinces';
+import { WorkcaseUser } from '../lib/workcaseAuth';
 import { LiveFeedsState, ProvinceRecord, RiskLayerConfig } from '../types/risk';
 
 interface SidebarProps {
@@ -31,6 +34,9 @@ interface SidebarProps {
   onPickProvince: (province: ProvinceRecord) => void;
   onPickCoordinate: (lat: number, lon: number, label?: string) => void;
   onOpenSources: () => void;
+  user?: WorkcaseUser | null;
+  onOpenLanding?: () => void;
+  onLogout?: () => void;
 }
 
 const CATEGORIES: RiskLayerConfig['category'][] = [
@@ -57,6 +63,9 @@ export function Sidebar({
   onPickProvince,
   onPickCoordinate,
   onOpenSources,
+  user,
+  onOpenLanding,
+  onLogout,
 }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [query, setQuery] = useState('');
@@ -453,15 +462,46 @@ export function Sidebar({
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between border-t border-slate-800/80 bg-slate-950 px-4 py-2 text-[11px] text-slate-400">
-        <button
-          type="button"
-          onClick={onOpenSources}
-          className="text-sky-400 hover:underline"
-        >
-          Veri Kaynakları & Lisanslar
-        </button>
-        <span>v0.1 Açık Kaynak</span>
+      <div className="border-t border-slate-800/80 bg-slate-950 px-4 py-2.5 text-[11px] text-slate-400">
+        {user && (
+          <div className="mb-2 flex items-center justify-between gap-2 border-b border-slate-800/70 pb-2">
+            <span className="truncate font-medium text-slate-300">{user.email}</span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {onOpenLanding && (
+                <button
+                  type="button"
+                  onClick={onOpenLanding}
+                  title="Ana Sayfa / Tanıtım"
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-800 bg-slate-900 px-2 py-1 text-[10px] text-slate-300 hover:border-slate-700 hover:text-white"
+                >
+                  <Home className="h-3 w-3" />
+                  <span>Tanıtım</span>
+                </button>
+              )}
+              {onLogout && (
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  title="Çıkış Yap"
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-800 bg-slate-900 px-2 py-1 text-[10px] text-rose-300 hover:border-rose-500/40 hover:bg-rose-500/10"
+                >
+                  <LogOut className="h-3 w-3" />
+                  <span>Çıkış</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onOpenSources}
+            className="text-sky-400 hover:underline"
+          >
+            Veri Kaynakları & Lisanslar
+          </button>
+          <span>WorkCase Lab</span>
+        </div>
       </div>
     </aside>
   );
