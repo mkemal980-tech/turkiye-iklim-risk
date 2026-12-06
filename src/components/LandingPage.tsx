@@ -1,21 +1,16 @@
-import { FormEvent, useRef, useState } from 'react';
+import { FormEvent, KeyboardEvent, useRef, useState } from 'react';
+import '@fontsource-variable/ibm-plex-sans/wght.css';
 import {
   Activity,
   ArrowRight,
   CheckCircle2,
-  Droplets,
   ExternalLink,
   FileText,
-  Flame,
   Globe2,
   Layers,
-  Lock,
   LogOut,
   MapPin,
-  ShieldAlert,
-  Sparkles,
   UserCheck,
-  UserPlus,
 } from 'lucide-react';
 import { CATEGORY_LABELS, RISK_LAYERS } from '../data/layers';
 import {
@@ -27,46 +22,17 @@ import {
   WorkcaseUser,
 } from '../lib/workcaseAuth';
 import { LiveFeedsState, RiskLayerConfig } from '../types/risk';
+import { LiveSnapshot } from './LiveSnapshot';
 
 interface LandingPageProps {
   user: WorkcaseUser | null;
   authLoading: boolean;
   liveFeeds: LiveFeedsState;
+  liveLoaded: boolean;
   onAuthSuccess: (user: WorkcaseUser) => void;
   onEnterMap: () => void;
   onLogout: () => void;
 }
-
-const FEATURE_CARDS = [
-  {
-    icon: Activity,
-    title: 'Canlı Afet & Meteoroloji Takibi',
-    accent: 'text-sky-400 border-sky-500/30 bg-sky-500/10',
-    description:
-      'AFAD, Kandilli (KOERİ) ve EMSC son depremleri, MGM MeteoUYARI il bazlı sarı/turuncu/kırmızı hava alarmları, 300+ ÇŞİDB SİM hava kalitesi istasyonu ve 60+ il baraj doluluğu tek ekranda toplanır.',
-  },
-  {
-    icon: Layers,
-    title: '13 Bilimsel Risk & İklim Katmanı',
-    accent: 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10',
-    description:
-      'ESHM20 deprem tehlikesi (PGA), 908 diri fay segmenti, WRI Aqueduct 4.0 su stresi, 100 yıllık taşkın derinliği, CMIP6 2050 ısınma projeksiyonu, Copernicus EFFIS yangın indeksi ve zemin çökmesi.',
-  },
-  {
-    icon: MapPin,
-    title: 'Şirket Profili & Risk-Fırsat (1–50 Yıl)',
-    accent: 'text-amber-400 border-amber-500/30 bg-amber-500/10',
-    description:
-      'Sektörünüzü, yapı dönemini ve su/soğutma hassasiyetini girin; ham tehlike, kıyı SLR dahil tesise özel risk, finansal EAL/PML kayıp bandı ve TSRS S2 fırsatları hesaplansın.',
-  },
-  {
-    icon: FileText,
-    title: 'TSRS S2 Risk & Fırsat PDF Raporu',
-    accent: 'text-rose-400 border-rose-500/30 bg-rose-500/10',
-    description:
-      'Seçilen konum ve şirket profiliniz için 1–50 yıllık risk matrisi, finansal EAL/PML analizi, iklim fırsatları ve mühendislik uyum aksiyonlarını içeren Türkçe PDF raporu indirin.',
-  },
-];
 
 const CATEGORIES: RiskLayerConfig['category'][] = [
   'live',
@@ -77,10 +43,33 @@ const CATEGORIES: RiskLayerConfig['category'][] = [
   'terrain',
 ];
 
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950';
+
+const BTN_SOLID = `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-semibold text-slate-950 transition-colors disabled:cursor-wait disabled:opacity-60 ${FOCUS_RING}`;
+
+const BTN_PRIMARY = `${BTN_SOLID} bg-sky-400 hover:bg-sky-300`;
+
+const BTN_CONFIRM = `${BTN_SOLID} bg-emerald-400 hover:bg-emerald-300`;
+
+const BTN_SECONDARY = `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-900 font-medium text-slate-100 transition-colors hover:border-slate-500 ${FOCUS_RING}`;
+
+const INPUT =
+  'mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-[15px] text-white placeholder-slate-500 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30';
+
+function NewTabHint() {
+  return <span className="sr-only"> (yeni sekmede açılır)</span>;
+}
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+}
+
 export function LandingPage({
   user,
   authLoading,
   liveFeeds,
+  liveLoaded,
   onAuthSuccess,
   onEnterMap,
   onLogout,
@@ -91,27 +80,48 @@ export function LandingPage({
   const [signupEmail, setSignupEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [signupSuccess, setSignupSuccess] = useState(false);
+  const [signupSentTo, setSignupSentTo] = useState<string | null>(null);
 
   const authCardRef = useRef<HTMLDivElement | null>(null);
   const loginEmailRef = useRef<HTMLInputElement | null>(null);
   const signupEmailRef = useRef<HTMLInputElement | null>(null);
+  const loginTabRef = useRef<HTMLButtonElement | null>(null);
+  const signupTabRef = useRef<HTMLButtonElement | null>(null);
 
-  const scrollToAuth = (tab: 'login' | 'signup') => {
+  const activeLayerCount = RISK_LAYERS.filter((l) => l.status !== 'pipeline-ready').length;
+  const airCount = liveFeeds.airStations.features.length;
+  const damCount = liveFeeds.dams.features.length;
+
+  const switchTab = (tab: 'login' | 'signup') => {
     setAuthTab(tab);
     setError(null);
-    authCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  const scrollToAuth = (tab: 'login' | 'signup') => {
+    switchTab(tab);
+    authCardRef.current?.scrollIntoView({
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      block: 'center',
+    });
     window.setTimeout(() => {
-      if (tab === 'login') loginEmailRef.current?.focus();
-      else signupEmailRef.current?.focus();
-    }, 250);
+      const target = tab === 'login' ? loginEmailRef.current : signupEmailRef.current;
+      target?.focus({ preventScroll: true });
+    }, 300);
+  };
+
+  const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const next = authTab === 'login' ? 'signup' : 'login';
+    switchTab(next);
+    (next === 'login' ? loginTabRef : signupTabRef).current?.focus();
   };
 
   const handleLoginSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     if (!email.trim() || !password) {
-      setError('Lütfen e-posta adresinizi ve parolanızı girin.');
+      setError('E-posta adresinizi ve parolanızı yazın.');
       return;
     }
     setSubmitting(true);
@@ -129,103 +139,139 @@ export function LandingPage({
   const handleSignupSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    setSignupSuccess(false);
+    setSignupSentTo(null);
     if (!signupEmail.trim()) {
-      setError('Lütfen geçerli bir e-posta adresi girin.');
+      setError('Geçerli bir e-posta adresi yazın.');
       return;
     }
     setSubmitting(true);
     const res = await requestWorkcaseSignup(signupEmail);
     setSubmitting(false);
     if (!res.ok) {
-      setError(res.error ?? 'Kayıt bağlantısı gönderilemedi.');
+      setError(res.error ?? 'Doğrulama bağlantısı gönderilemedi. Biraz sonra tekrar deneyin.');
       return;
     }
-    setSignupSuccess(true);
+    setSignupSentTo(signupEmail.trim());
   };
 
-  const activeLayerCount = RISK_LAYERS.filter((l) => l.status !== 'pipeline-ready').length;
-  const airCount = liveFeeds.airStations.features.length || 324;
-  const damCount = liveFeeds.dams.features.length || 66;
+  const features = [
+    {
+      icon: Activity,
+      tint: 'text-sky-300',
+      title: 'Canlı afet ve meteoroloji takibi',
+      body: `AFAD, Kandilli (KOERİ) ve EMSC'nin son depremleri, MGM'nin il bazında sarı, turuncu ve kırmızı hava uyarıları, ${
+        airCount > 0 ? airCount : '300’den fazla'
+      } ÇŞİDB hava kalitesi istasyonu ve ${damCount > 0 ? damCount : '60’tan fazla'} ilin baraj doluluğu aynı haritada.`,
+    },
+    {
+      icon: Layers,
+      tint: 'text-emerald-300',
+      title: `${activeLayerCount} bilimsel risk ve iklim katmanı`,
+      body: 'ESHM20 deprem tehlikesi (PGA), 908 diri fay parçası, WRI Aqueduct 4.0 su stresi, 100 yıllık taşkın derinliği, CMIP6 ile 2050 ısınma projeksiyonu, Copernicus EFFIS yangın tehlikesi ve zemin çökmesi.',
+    },
+    {
+      icon: MapPin,
+      tint: 'text-amber-300',
+      title: 'Şirketinize göre risk ve fırsat (1–50 yıl)',
+      body: 'Sektörünüzü, binanın yapım dönemini ve su ya da soğutma bağımlılığınızı girin. Tesisinize özel risk, kıyıdaki tesisler için deniz seviyesi yükselmesi, yıllık beklenen kayıp (EAL) ve olası azami kayıp (PML) aralığı ile TSRS S2 kapsamındaki fırsatlar hesaplanır.',
+    },
+    {
+      icon: FileText,
+      tint: 'text-rose-300',
+      title: 'TSRS S2 risk ve fırsat raporu (PDF)',
+      body: 'Seçtiğiniz konum ve şirket profili için 1–50 yıllık risk matrisi, EAL/PML analizi, iklim fırsatları ve mühendislik uyum önlemlerini içeren Türkçe PDF raporu.',
+    },
+  ];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      {/* Subtle Background Glow */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-40 left-1/4 h-96 w-96 rounded-full bg-sky-500/10 blur-3xl" />
-        <div className="absolute top-1/3 right-1/6 h-80 w-80 rounded-full bg-emerald-500/8 blur-3xl" />
+    <div className="relative min-h-screen bg-slate-950 font-landing text-slate-100 antialiased">
+      <a
+        href="#icerik"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-sky-400 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-slate-950"
+      >
+        İçeriğe geç
+      </a>
+
+      {/* Hafif arka plan ışığı */}
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-[36rem] overflow-hidden"
+        aria-hidden="true"
+      >
+        <div className="absolute -top-48 left-1/4 h-[28rem] w-[28rem] rounded-full bg-sky-500/10 blur-3xl" />
       </div>
 
-      {/* Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-500/40 bg-sky-500/15 text-sky-300">
-              <Globe2 className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-bold tracking-tight text-white">
-                  Türkiye İklim & Afet Riski
-                </span>
-                <span className="hidden rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 sm:inline-block">
-                  WorkCase Lab
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400">iklim.workcaselab.com.tr • Açık Veri Platformu</p>
-            </div>
-          </div>
+      {/* Üst menü */}
+      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <a href="#icerik" className={`flex min-w-0 items-center gap-3 rounded-lg ${FOCUS_RING}`}>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-500/40 bg-sky-500/15 text-sky-300">
+              <Globe2 className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[15px] font-semibold leading-tight tracking-tight text-white">
+                Türkiye İklim ve Afet Riski
+              </span>
+              <span className="block text-xs leading-tight text-slate-400">WorkCase Lab</span>
+            </span>
+          </a>
 
-          <nav className="hidden items-center gap-6 text-xs font-medium text-slate-300 md:flex">
-            <a href="#ozellikler" className="hover:text-sky-300">
-              Ne İşe Yarar?
+          <nav
+            aria-label="Sayfa bölümleri"
+            className="hidden items-center gap-6 text-sm text-slate-300 lg:flex"
+          >
+            <a href="#canli-durum" className={`rounded hover:text-white ${FOCUS_RING}`}>
+              Canlı durum
             </a>
-            <a href="#katmanlar" className="hover:text-sky-300">
-              Risk Katmanları
+            <a href="#ozellikler" className={`rounded hover:text-white ${FOCUS_RING}`}>
+              Ne işe yarar?
             </a>
-            <a href="#nasil-calisir" className="hover:text-sky-300">
-              Nasıl Çalışır?
+            <a href="#katmanlar" className={`rounded hover:text-white ${FOCUS_RING}`}>
+              Veri katmanları
+            </a>
+            <a href="#nasil-calisir" className={`rounded hover:text-white ${FOCUS_RING}`}>
+              Nasıl çalışır?
             </a>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {user ? (
               <>
-                <span className="hidden max-w-[190px] truncate rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-[11px] text-slate-300 sm:inline-block">
+                <span className="hidden max-w-[200px] truncate text-sm text-slate-400 xl:inline">
                   {user.email}
                 </span>
                 <button
                   type="button"
                   onClick={onEnterMap}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-semibold text-slate-950 shadow-lg shadow-sky-500/20 hover:bg-sky-400"
+                  className={`${BTN_PRIMARY} px-3.5 py-2 text-sm`}
                 >
-                  <span>Haritaya Geç</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  Haritayı aç
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   onClick={onLogout}
-                  title="Çıkış Yap"
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-slate-300 hover:border-slate-600 hover:text-white"
+                  aria-label="Oturumu kapat"
+                  title="Oturumu kapat"
+                  className={`${BTN_SECONDARY} px-2.5 py-2`}
                 >
-                  <LogOut className="h-3.5 w-3.5" />
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
                 </button>
               </>
             ) : (
               <>
                 <button
                   type="button"
-                  onClick={() => scrollToAuth('login')}
-                  className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-200 hover:border-slate-600 hover:text-white"
+                  onClick={() => scrollToAuth('signup')}
+                  className={`${BTN_SECONDARY} px-3.5 py-2 text-sm max-sm:hidden`}
                 >
-                  Giriş Yap
+                  Kayıt ol
                 </button>
                 <button
                   type="button"
-                  onClick={() => scrollToAuth('signup')}
-                  className="rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400"
+                  onClick={() => scrollToAuth('login')}
+                  className={`${BTN_PRIMARY} px-3.5 py-2 text-sm`}
                 >
-                  Kayıt Ol
+                  Giriş yap
                 </button>
               </>
             )}
@@ -233,120 +279,119 @@ export function LandingPage({
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="relative z-10 mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
-        {/* Hero */}
-        <section className="grid items-start gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs font-medium text-sky-300">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>WorkCase Lab Üyelerine Özel Açık Veri Platformu</span>
-            </div>
-
-            <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-[42px] lg:leading-[1.15]">
-              Türkiye’nin Canlı Afet, İklim ve Çevre Risk Haritası
+      <main
+        id="icerik"
+        tabIndex={-1}
+        className="relative mx-auto max-w-6xl px-4 pb-16 pt-10 outline-none sm:px-6 lg:pt-16"
+      >
+        {/* Giriş bölümü */}
+        <section
+          aria-labelledby="sayfa-basligi"
+          className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-14"
+        >
+          <div className="lg:pt-4">
+            <h1
+              id="sayfa-basligi"
+              className="max-w-[18ch] text-[2.1rem] font-semibold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-[3.4rem]"
+            >
+              Türkiye’nin canlı afet, iklim ve çevre risk haritası
             </h1>
 
-            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-              Türkiye’nin <strong className="text-white">81 ili</strong> ve haritada seçeceğiniz her
-              koordinat için canlı deprem, diri fay hatları, MGM MeteoUYARI alarmları, il baraj
-              doluluk oranları ve hava kalitesinin yanı sıra{' '}
-              <strong className="text-emerald-300">1, 5, 10, 20 ve 50 yıllık</strong> uzun dönemli
-              iklim, taşkın, su stresi ve sismik risk projeksiyonlarını inceleyin; tek tıkla{' '}
-              <strong className="text-sky-300">Türkçe PDF Risk Raporu</strong> indirin.
+            <p className="mt-6 max-w-[60ch] text-base leading-relaxed text-slate-300 sm:text-lg">
+              81 ilde ya da haritada seçtiğiniz herhangi bir noktada canlı depremleri, diri fayları,
+              MGM uyarılarını, baraj doluluğunu ve hava kalitesini görün. Aynı nokta için 1, 5, 10,
+              20 ve 50 yıllık iklim, taşkın, su stresi ve deprem risklerini inceleyin, sonucu Türkçe
+              PDF raporu olarak indirin.
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+            <div className="mt-8 flex flex-wrap items-center gap-3">
               {user ? (
                 <button
                   type="button"
                   onClick={onEnterMap}
-                  className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-sky-500/25 hover:bg-sky-400"
+                  className={`${BTN_PRIMARY} px-5 py-3 text-[15px]`}
                 >
-                  <span>İnteraktif Risk Haritasını Aç</span>
-                  <ArrowRight className="h-4 w-4" />
+                  Haritayı aç
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => scrollToAuth('login')}
-                  className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-sky-500/25 hover:bg-sky-400"
-                >
-                  <Lock className="h-4 w-4" />
-                  <span>Giriş Yap ve Haritayı Aç</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => scrollToAuth('login')}
+                    className={`${BTN_PRIMARY} px-5 py-3 text-[15px] lg:hidden`}
+                  >
+                    Giriş yap ve haritayı aç
+                  </button>
+                  <a href="#canli-durum" className={`${BTN_SECONDARY} px-5 py-3 text-[15px]`}>
+                    Canlı durumu gör
+                  </a>
+                </>
               )}
+            </div>
 
+            <p className="mt-8 max-w-[60ch] text-sm leading-relaxed text-slate-400">
+              AFAD, Kandilli (KOERİ), EMSC, MGM, ÇŞİDB, Copernicus, WRI, EFEHR ve NASA’nın herkese
+              açık verileriyle çalışır. Her katmanın kaynağı ve lisansı{' '}
               <a
-                href={WORKCASE_SIGNUP_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-3 text-sm font-medium text-slate-200 hover:border-sky-500/60 hover:text-white"
+                href="#katmanlar"
+                className={`rounded text-sky-300 underline decoration-sky-300/50 underline-offset-2 hover:decoration-sky-300 ${FOCUS_RING}`}
               >
-                <span>workcaselab.com.tr’ye Kayıt Ol</span>
-                <ExternalLink className="h-4 w-4 text-slate-400" />
+                aşağıda listelenir
               </a>
-            </div>
-
-            {/* Live Counters Strip */}
-            <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-2xl border border-slate-800/90 bg-slate-900/60 p-3.5">
-                <div className="text-xl font-bold text-white">{activeLayerCount}</div>
-                <div className="mt-0.5 text-[11px] text-slate-400">Aktif Veri Katmanı</div>
-              </div>
-              <div className="rounded-2xl border border-slate-800/90 bg-slate-900/60 p-3.5">
-                <div className="text-xl font-bold text-rose-300">908</div>
-                <div className="mt-0.5 text-[11px] text-slate-400">Diri Fay Segmenti</div>
-              </div>
-              <div className="rounded-2xl border border-slate-800/90 bg-slate-900/60 p-3.5">
-                <div className="text-xl font-bold text-emerald-300">{airCount}</div>
-                <div className="mt-0.5 text-[11px] text-slate-400">Ulusal Hava İstasyonu</div>
-              </div>
-              <div className="rounded-2xl border border-slate-800/90 bg-slate-900/60 p-3.5">
-                <div className="text-xl font-bold text-sky-300">{damCount} İl</div>
-                <div className="mt-0.5 text-[11px] text-slate-400">Baraj Doluluk Akışı</div>
-              </div>
-            </div>
+              .
+            </p>
           </div>
 
-          {/* Auth / Access Card */}
+          {/* Hesap kartı */}
           <div
-            id="auth-panel"
+            id="hesap"
             ref={authCardRef}
-            className="rounded-2xl border border-slate-800 bg-slate-900/85 p-6 shadow-2xl backdrop-blur-xl"
+            className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-7"
           >
             {authLoading ? (
-              <div className="space-y-4 py-6">
-                <div className="h-6 w-48 animate-pulse rounded-lg bg-slate-800" />
-                <div className="h-10 animate-pulse rounded-xl bg-slate-800" />
-                <div className="h-10 animate-pulse rounded-xl bg-slate-800" />
-                <div className="h-11 animate-pulse rounded-xl bg-slate-800" />
+              <div
+                className="space-y-4 py-4"
+                aria-busy="true"
+                aria-label="Oturum bilgisi yükleniyor"
+              >
+                <div className="h-6 w-48 animate-pulse rounded-lg bg-slate-800 motion-reduce:animate-none" />
+                <div className="h-10 animate-pulse rounded-lg bg-slate-800 motion-reduce:animate-none" />
+                <div className="h-10 animate-pulse rounded-lg bg-slate-800 motion-reduce:animate-none" />
+                <div className="h-11 animate-pulse rounded-lg bg-slate-800 motion-reduce:animate-none" />
               </div>
             ) : user ? (
               <div className="space-y-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-                      <UserCheck className="h-3.5 w-3.5" />
-                      <span>Oturumunuz Açık</span>
-                    </div>
-                    <h2 className="mt-2.5 text-lg font-bold text-white">Hoş geldiniz</h2>
-                    <p className="mt-0.5 text-xs text-slate-400">{user.email}</p>
-                  </div>
+                <div>
+                  <p className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-200">
+                    <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    Oturumunuz açık
+                  </p>
+                  <h2 className="mt-3 text-xl font-semibold text-white">Hoş geldiniz</h2>
+                  <p className="mt-0.5 break-all text-sm text-slate-400">{user.email}</p>
                 </div>
 
-                <ul className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs text-slate-300">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-                    <span>13 aktif afet, iklim, su ve çevre katmanına tam erişim</span>
+                <ul className="space-y-2.5 text-sm text-slate-300">
+                  <li className="flex gap-2.5">
+                    <CheckCircle2
+                      className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"
+                      aria-hidden="true"
+                    />
+                    <span>{activeLayerCount} afet, iklim, su ve çevre katmanının tamamı</span>
                   </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-                    <span>81 il ve koordinat bazlı 7 günlük risk analizi</span>
+                  <li className="flex gap-2.5">
+                    <CheckCircle2
+                      className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"
+                      aria-hidden="true"
+                    />
+                    <span>81 il ve her koordinat için 7 günlük risk analizi</span>
                   </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-                    <span>Tıklanan her konum için indirilebilir Türkçe PDF raporu</span>
+                  <li className="flex gap-2.5">
+                    <CheckCircle2
+                      className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"
+                      aria-hidden="true"
+                    />
+                    <span>Seçtiğiniz her konum için Türkçe PDF raporu</span>
                   </li>
                 </ul>
 
@@ -354,278 +399,298 @@ export function LandingPage({
                   <button
                     type="button"
                     onClick={onEnterMap}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-3 text-sm font-bold text-slate-950 hover:bg-sky-400"
+                    className={`${BTN_PRIMARY} w-full px-4 py-3 text-[15px]`}
                   >
-                    <span>Haritayı Başlat</span>
-                    <ArrowRight className="h-4 w-4" />
+                    Haritayı aç
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     onClick={onLogout}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-xs font-medium text-slate-300 hover:border-slate-600 hover:text-white"
+                    className={`${BTN_SECONDARY} w-full px-4 py-2.5 text-sm`}
                   >
-                    <LogOut className="h-3.5 w-3.5" />
-                    <span>Oturumu Kapat</span>
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    Oturumu kapat
                   </button>
                 </div>
               </div>
             ) : (
               <div>
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-base font-bold text-white">WorkCase Lab Hesap Erişimi</h2>
-                    <p className="mt-0.5 text-xs text-slate-400">
-                      Haritaya girmek için workcaselab.com.tr üyeliğiniz gereklidir.
-                    </p>
-                  </div>
-                  <Lock className="h-5 w-5 shrink-0 text-sky-400" />
-                </div>
+                <h2 className="text-xl font-semibold text-white">WorkCase Lab hesabınızla girin</h2>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
+                  Harita workcaselab.com.tr üyelerine açıktır; oradaki e-posta ve parolanızı
+                  kullanın.
+                </p>
 
-                {/* Tabs */}
-                <div className="mt-4 grid grid-cols-2 rounded-xl border border-slate-800 bg-slate-950 p-1 text-xs">
+                <div
+                  role="tablist"
+                  aria-label="Hesap işlemi"
+                  className="mt-5 grid grid-cols-2 rounded-lg border border-slate-800 bg-slate-950 p-1 text-sm"
+                >
                   <button
+                    ref={loginTabRef}
                     type="button"
-                    onClick={() => {
-                      setAuthTab('login');
-                      setError(null);
-                    }}
-                    className={`rounded-lg py-2 font-semibold transition ${
+                    role="tab"
+                    id="sekme-giris"
+                    aria-selected={authTab === 'login'}
+                    aria-controls="panel-giris"
+                    tabIndex={authTab === 'login' ? 0 : -1}
+                    onClick={() => switchTab('login')}
+                    onKeyDown={handleTabKeyDown}
+                    className={`rounded-md py-2 font-medium transition-colors ${FOCUS_RING} ${
                       authTab === 'login'
-                        ? 'bg-slate-800 text-sky-300'
+                        ? 'bg-slate-800 text-white'
                         : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    Giriş Yap
+                    Giriş yap
                   </button>
                   <button
+                    ref={signupTabRef}
                     type="button"
-                    onClick={() => {
-                      setAuthTab('signup');
-                      setError(null);
-                    }}
-                    className={`rounded-lg py-2 font-semibold transition ${
+                    role="tab"
+                    id="sekme-kayit"
+                    aria-selected={authTab === 'signup'}
+                    aria-controls="panel-kayit"
+                    tabIndex={authTab === 'signup' ? 0 : -1}
+                    onClick={() => switchTab('signup')}
+                    onKeyDown={handleTabKeyDown}
+                    className={`rounded-md py-2 font-medium transition-colors ${FOCUS_RING} ${
                       authTab === 'signup'
-                        ? 'bg-slate-800 text-sky-300'
+                        ? 'bg-slate-800 text-white'
                         : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    Kayıt Ol
+                    Kayıt ol
                   </button>
                 </div>
 
                 {error && (
-                  <div className="mt-3 rounded-xl border border-red-500/40 bg-red-500/15 px-3 py-2.5 text-xs text-red-200">
+                  <div
+                    role="alert"
+                    className="mt-4 rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-100"
+                  >
                     {error}
                   </div>
                 )}
 
                 {authTab === 'login' ? (
-                  <form onSubmit={handleLoginSubmit} className="mt-4 space-y-3.5">
-                    <div>
-                      <label htmlFor="login-email" className="block text-xs font-medium text-slate-300">
-                        E-posta Adresi
-                      </label>
-                      <input
-                        ref={loginEmailRef}
-                        id="login-email"
-                        type="email"
-                        autoComplete="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="ornek@kurum.com"
-                        className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-sky-500"
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between">
+                  <div id="panel-giris" role="tabpanel" aria-labelledby="sekme-giris">
+                    <form onSubmit={handleLoginSubmit} className="mt-5 space-y-4" noValidate>
+                      <div>
                         <label
-                          htmlFor="login-password"
-                          className="block text-xs font-medium text-slate-300"
+                          htmlFor="giris-eposta"
+                          className="block text-sm font-medium text-slate-200"
                         >
-                          Parola
+                          E-posta adresi
                         </label>
+                        <input
+                          ref={loginEmailRef}
+                          id="giris-eposta"
+                          type="email"
+                          inputMode="email"
+                          autoComplete="username"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="ornek@kurum.com"
+                          className={INPUT}
+                        />
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between gap-3">
+                          <label
+                            htmlFor="giris-parola"
+                            className="block text-sm font-medium text-slate-200"
+                          >
+                            Parola
+                          </label>
+                          <a
+                            href={WORKCASE_FORGOT_URL}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`rounded text-sm text-sky-300 underline-offset-2 hover:underline ${FOCUS_RING}`}
+                          >
+                            Parolamı unuttum
+                            <NewTabHint />
+                          </a>
+                        </div>
+                        <input
+                          id="giris-parola"
+                          type="password"
+                          autoComplete="current-password"
+                          required
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          className={INPUT}
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={submitting}
+                        className={`${BTN_PRIMARY} w-full px-4 py-3 text-[15px]`}
+                      >
+                        {submitting ? 'Giriş yapılıyor…' : 'Giriş yap ve haritayı aç'}
+                      </button>
+
+                      <p className="text-center text-sm text-slate-400">
+                        Hesabınız yok mu?{' '}
+                        <button
+                          type="button"
+                          onClick={() => switchTab('signup')}
+                          className={`rounded font-medium text-sky-300 underline-offset-2 hover:underline ${FOCUS_RING}`}
+                        >
+                          Kayıt olun
+                        </button>
+                      </p>
+                    </form>
+                  </div>
+                ) : (
+                  <div id="panel-kayit" role="tabpanel" aria-labelledby="sekme-kayit">
+                    <form onSubmit={handleSignupSubmit} className="mt-5 space-y-4" noValidate>
+                      <p className="text-sm leading-relaxed text-slate-300">
+                        E-posta adresinizi yazın; workcaselab.com.tr hesap doğrulama bağlantısı bu
+                        adrese gönderilsin. Kaydı tamamladıktan sonra aynı bilgilerle buradan giriş
+                        yaparsınız.
+                      </p>
+
+                      {signupSentTo && (
+                        <div
+                          role="status"
+                          className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3.5 text-sm leading-relaxed text-emerald-100"
+                        >
+                          Doğrulama bağlantısı {signupSentTo} adresine gönderildi. E-postadaki
+                          bağlantıdan parolanızı belirleyin, ardından Giriş yap sekmesinden haritayı
+                          açın.
+                        </div>
+                      )}
+
+                      <div>
+                        <label
+                          htmlFor="kayit-eposta"
+                          className="block text-sm font-medium text-slate-200"
+                        >
+                          E-posta adresi
+                        </label>
+                        <input
+                          ref={signupEmailRef}
+                          id="kayit-eposta"
+                          type="email"
+                          inputMode="email"
+                          autoComplete="email"
+                          required
+                          value={signupEmail}
+                          onChange={(e) => setSignupEmail(e.target.value)}
+                          placeholder="ornek@kurum.com"
+                          className={INPUT}
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={submitting}
+                        className={`${BTN_CONFIRM} w-full px-4 py-3 text-[15px]`}
+                      >
+                        {submitting ? 'Gönderiliyor…' : 'Doğrulama bağlantısı gönder'}
+                      </button>
+
+                      <p className="text-center text-sm">
                         <a
-                          href={WORKCASE_FORGOT_URL}
+                          href={WORKCASE_SIGNUP_URL}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-[11px] text-sky-400 hover:underline"
+                          className={`inline-flex items-center gap-1.5 rounded font-medium text-sky-300 underline-offset-2 hover:underline ${FOCUS_RING}`}
                         >
-                          Parolamı unuttum
+                          Kayıt sayfasını workcaselab.com.tr’de açın
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                          <NewTabHint />
                         </a>
-                      </div>
-                      <input
-                        id="login-password"
-                        type="password"
-                        autoComplete="current-password"
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••••••••"
-                        className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-sky-500"
-                      />
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-sky-400 disabled:opacity-60"
-                    >
-                      <span>{submitting ? 'Giriş Yapılıyor...' : 'Giriş Yap ve Haritayı Aç'}</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </button>
-
-                    <p className="text-center text-[11px] text-slate-400">
-                      Henüz hesabınız yok mu?{' '}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAuthTab('signup');
-                          setError(null);
-                        }}
-                        className="font-semibold text-sky-400 hover:underline"
-                      >
-                        workcaselab.com.tr’ye kayıt olun
-                      </button>
-                    </p>
-                  </form>
-                ) : (
-                  <form onSubmit={handleSignupSubmit} className="mt-4 space-y-3.5">
-                    <p className="rounded-xl border border-slate-800 bg-slate-950/80 p-3 text-xs leading-relaxed text-slate-300">
-                      E-posta adresinizi girin; <strong>workcaselab.com.tr</strong> üzerinden resmi
-                      hesap doğrulama bağlantısı adresinize gönderilsin. Kaydı tamamladıktan sonra
-                      aynı bilgilerle buraya giriş yapabilirsiniz.
-                    </p>
-
-                    {signupSuccess && (
-                      <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 p-3 text-xs leading-relaxed text-emerald-200">
-                        Doğrulama bağlantısı e-posta adresinize gönderildi. E-postadaki bağlantıdan
-                        parolanızı belirledikten sonra <strong>Giriş Yap</strong> sekmesinden
-                        haritayı açabilirsiniz.
-                      </div>
-                    )}
-
-                    <div>
-                      <label htmlFor="signup-email" className="block text-xs font-medium text-slate-300">
-                        E-posta Adresi
-                      </label>
-                      <input
-                        ref={signupEmailRef}
-                        id="signup-email"
-                        type="email"
-                        autoComplete="email"
-                        required
-                        value={signupEmail}
-                        onChange={(e) => setSignupEmail(e.target.value)}
-                        placeholder="ornek@kurum.com"
-                        className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-sky-500"
-                      />
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-60"
-                    >
-                      <UserPlus className="h-4 w-4" />
-                      <span>{submitting ? 'Gönderiliyor...' : 'Doğrulama Bağlantısı Gönder'}</span>
-                    </button>
-
-                    <div className="border-t border-slate-800 pt-3 text-center">
-                      <a
-                        href={WORKCASE_SIGNUP_URL}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-400 hover:underline"
-                      >
-                        <span>Doğrudan workcaselab.com.tr kayıt sayfasını aç</span>
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
-                    </div>
-                  </form>
+                      </p>
+                    </form>
+                  </div>
                 )}
               </div>
             )}
           </div>
         </section>
 
-        {/* What This Platform Does */}
-        <section id="ozellikler" className="mt-16 border-t border-slate-800/80 pt-12">
-          <div className="max-w-2xl">
-            <h2 className="text-2xl font-bold text-white">Bu Sayfa Ne İşe Yarar?</h2>
-            <p className="mt-2 text-sm text-slate-400">
-              Kurumlar, belediyeler, araştırmacılar ve bireysel kullanıcılar için Türkiye odaklı
-              afet tehlikelerini, canlı hava/su göstergelerini ve uzun vadeli iklim risklerini tek
-              noktada birleştirir.
-            </p>
-          </div>
+        {/* Canlı durum */}
+        <section
+          id="canli-durum"
+          aria-labelledby="canli-baslik"
+          className="mt-20 scroll-mt-24 sm:mt-24"
+        >
+          <h2
+            id="canli-baslik"
+            className="text-2xl font-semibold tracking-tight text-white sm:text-[1.85rem]"
+          >
+            Şu an Türkiye’de
+          </h2>
+          <p className="mt-2 max-w-[64ch] text-[15px] leading-relaxed text-slate-400">
+            Son yedi günün depremleri ve yürürlükteki MGM hava uyarıları. Giriş yaptığınızda aynı
+            veriler {activeLayerCount} risk katmanıyla birlikte etkileşimli haritada açılır.
+          </p>
+          <LiveSnapshot liveFeeds={liveFeeds} liveLoaded={liveLoaded} />
+        </section>
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURE_CARDS.map((card) => {
-              const Icon = card.icon;
-              return (
-                <div
-                  key={card.title}
-                  className="rounded-2xl border border-slate-800/90 bg-slate-900/55 p-5 transition hover:border-slate-700"
-                >
-                  <div
-                    className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border ${card.accent}`}
-                  >
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <h3 className="mt-4 text-sm font-bold text-white">{card.title}</h3>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-400">{card.description}</p>
+        {/* Ne işe yarar */}
+        <section id="ozellikler" aria-labelledby="ozellik-baslik" className="mt-20 sm:mt-24">
+          <h2
+            id="ozellik-baslik"
+            className="text-2xl font-semibold tracking-tight text-white sm:text-[1.85rem]"
+          >
+            Platform ne işe yarar?
+          </h2>
+          <p className="mt-2 max-w-[64ch] text-[15px] leading-relaxed text-slate-400">
+            Kurumlar, belediyeler, araştırmacılar ve bireysel kullanıcılar için Türkiye’deki afet
+            tehlikelerini, canlı hava ve su göstergelerini ve uzun vadeli iklim risklerini tek yerde
+            toplar.
+          </p>
+
+          <div className="mt-8 grid gap-x-12 gap-y-8 md:grid-cols-2">
+            {features.map(({ icon: Icon, tint, title, body }) => (
+              <div key={title} className="flex gap-4 border-t border-slate-800 pt-6">
+                <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${tint}`} aria-hidden="true" />
+                <div>
+                  <h3 className="text-[17px] font-semibold text-white">{title}</h3>
+                  <p className="mt-2 max-w-[58ch] text-[15px] leading-relaxed text-slate-400">
+                    {body}
+                  </p>
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
         </section>
 
-        {/* Active Layers Breakdown */}
-        <section id="katmanlar" className="mt-16 border-t border-slate-800/80 pt-12">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 className="text-2xl font-bold text-white">Platformdaki Veri Katmanları</h2>
-              <p className="mt-1.5 text-sm text-slate-400">
-                Ulusal kurum verileri ile küresel Copernicus, WRI, EFEHR ve WorldClim modelleri
-                birlikte çalışır.
-              </p>
-            </div>
-            <div className="flex items-center gap-3 text-xs text-slate-400">
-              <span className="inline-flex items-center gap-1">
-                <ShieldAlert className="h-3.5 w-3.5 text-rose-400" /> Deprem & Fay
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <Droplets className="h-3.5 w-3.5 text-sky-400" /> Su & Taşkın
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <Flame className="h-3.5 w-3.5 text-amber-400" /> Yangın & İklim
-              </span>
-            </div>
-          </div>
+        {/* Veri katmanları */}
+        <section id="katmanlar" aria-labelledby="katman-baslik" className="mt-20 sm:mt-24">
+          <h2
+            id="katman-baslik"
+            className="text-2xl font-semibold tracking-tight text-white sm:text-[1.85rem]"
+          >
+            Veri katmanları ve kaynakları
+          </h2>
+          <p className="mt-2 max-w-[64ch] text-[15px] leading-relaxed text-slate-400">
+            {activeLayerCount} katman, ulusal kurumların verilerini Copernicus, WRI, EFEHR ve
+            WorldClim gibi küresel modellerle bir araya getirir. Her katmanın kaynağı ve lisansı:
+          </p>
 
-          <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid gap-x-12 gap-y-10 lg:grid-cols-2">
             {CATEGORIES.map((cat) => {
               const items = RISK_LAYERS.filter((l) => l.category === cat);
+              if (items.length === 0) return null;
               return (
-                <div
-                  key={cat}
-                  className="rounded-2xl border border-slate-800/90 bg-slate-900/50 p-4"
-                >
-                  <div className="text-xs font-bold uppercase tracking-wider text-sky-300">
-                    {CATEGORY_LABELS[cat]}
-                  </div>
-                  <ul className="mt-3 space-y-2">
+                <div key={cat}>
+                  <h3 className="text-[15px] font-semibold text-sky-200">{CATEGORY_LABELS[cat]}</h3>
+                  <ul className="mt-3 divide-y divide-slate-800 border-y border-slate-800">
                     {items.map((layer) => (
-                      <li
-                        key={layer.id}
-                        className="rounded-xl border border-slate-800/70 bg-slate-950/60 px-3 py-2"
-                      >
-                        <div className="text-xs font-semibold text-slate-100">{layer.name}</div>
-                        <div className="mt-0.5 text-[11px] text-slate-400">
-                          {layer.sourceName} • {layer.license}
-                        </div>
+                      <li key={layer.id} className="py-3">
+                        <p className="text-[15px] font-medium text-slate-100">{layer.name}</p>
+                        <p className="mt-1 text-sm leading-relaxed text-slate-400">
+                          Kaynak: {layer.sourceName}. Lisans: {layer.license}.
+                        </p>
                       </li>
                     ))}
                   </ul>
@@ -635,68 +700,95 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* How it works + PDF Preview callout */}
-        <section id="nasil-calisir" className="mt-16 border-t border-slate-800/80 pt-12">
-          <h2 className="text-2xl font-bold text-white">3 Adımda Risk Analizi & PDF Raporu</h2>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/55 p-5">
-              <div className="text-xs font-bold text-sky-400">ADIM 01</div>
-              <h3 className="mt-1.5 text-sm font-bold text-white">WorkCase Lab Hesabıyla Girin</h3>
-              <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                Mevcut workcaselab.com.tr e-posta ve parolanızla oturum açın veya yukarıdaki kayıt
-                sekmesinden ücretsiz doğrulama bağlantısı isteyin.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/55 p-5">
-              <div className="text-xs font-bold text-emerald-400">ADIM 02</div>
-              <h3 className="mt-1.5 text-sm font-bold text-white">İl veya Koordinat Seçin</h3>
-              <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                Harita üzerinde istediğiniz noktaya tıklayın ya da 81 il arasından arama yapın.
-                Seçtiğiniz katman piksel değeri, MGM uyarıları ve baraj doluluğu anında hesaplanır.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/55 p-5">
-              <div className="text-xs font-bold text-amber-400">ADIM 03</div>
-              <h3 className="mt-1.5 text-sm font-bold text-white">PDF Risk Raporunu İndirin</h3>
-              <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                Sağ paneldeki <strong>“PDF Risk Raporu İndir”</strong> düğmesine tıklayarak konum
-                özetini, 7 günlük skorları, yakın depremleri ve resmi kaynakları PDF olarak kaydedin.
-              </p>
-            </div>
-          </div>
+        {/* Nasıl çalışır */}
+        <section id="nasil-calisir" aria-labelledby="adim-baslik" className="mt-20 sm:mt-24">
+          <h2
+            id="adim-baslik"
+            className="text-2xl font-semibold tracking-tight text-white sm:text-[1.85rem]"
+          >
+            Üç adımda risk raporu
+          </h2>
+          <ol className="mt-8 grid gap-8 md:grid-cols-3 md:gap-10">
+            <li className="flex gap-4">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sky-400/50 text-sm font-semibold text-sky-200">
+                1
+              </span>
+              <div>
+                <h3 className="text-[17px] font-semibold text-white">
+                  WorkCase Lab hesabınızla girin
+                </h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-slate-400">
+                  workcaselab.com.tr e-posta ve parolanızla oturum açın. Hesabınız yoksa Kayıt ol
+                  sekmesinden doğrulama bağlantısı isteyin.
+                </p>
+              </div>
+            </li>
+            <li className="flex gap-4">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sky-400/50 text-sm font-semibold text-sky-200">
+                2
+              </span>
+              <div>
+                <h3 className="text-[17px] font-semibold text-white">Bir il ya da nokta seçin</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-slate-400">
+                  81 il arasında arayın, koordinat yazın ya da haritada bir yere tıklayın.
+                  Seçtiğiniz katmanın değeri, MGM uyarıları ve baraj doluluğu hemen görünür.
+                </p>
+              </div>
+            </li>
+            <li className="flex gap-4">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sky-400/50 text-sm font-semibold text-sky-200">
+                3
+              </span>
+              <div>
+                <h3 className="text-[17px] font-semibold text-white">PDF raporunu indirin</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-slate-400">
+                  Sağ paneldeki “PDF Risk Raporu İndir” düğmesiyle konum özetini, 7 günlük skorları,
+                  yakındaki depremleri ve resmî kaynakları kaydedin.
+                </p>
+              </div>
+            </li>
+          </ol>
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="relative z-10 mt-12 border-t border-slate-800/80 bg-slate-950/90 py-8 text-xs text-slate-400">
-        <div className="mx-auto flex max-w-6xl flex-col justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6">
-          <div>
-            <p className="font-semibold text-slate-200">
-              WorkCase Lab • Türkiye İklim ve Afet Risk Haritası
-            </p>
-            <p className="mt-1 text-[11px] text-slate-500">
-              Bilgilendirme amaçlı açık veri platformudur. Resmî afet ve tahliye kararlarında AFAD ve
-              MGM duyuruları esas alınmalıdır.
+      {/* Alt bilgi */}
+      <footer className="border-t border-slate-800/80 bg-slate-950 py-10 text-sm text-slate-400">
+        <div className="mx-auto flex max-w-6xl flex-col justify-between gap-6 px-4 sm:px-6 md:flex-row md:items-start">
+          <div className="max-w-[64ch]">
+            <p className="font-medium text-slate-200">Türkiye İklim ve Afet Risk Haritası</p>
+            <p className="mt-1.5 leading-relaxed">
+              WorkCase Lab’in hazırladığı, bilgilendirme amaçlı açık veri platformu. Resmî erken
+              uyarı sistemi değildir; afet ve tahliye kararlarında AFAD ve MGM duyurularını esas
+              alın.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
+          <nav aria-label="Alt bağlantılar" className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <a
-              href={WORKCASE_HOME_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="text-sky-400 hover:underline"
+              href="#katmanlar"
+              className={`rounded text-slate-300 hover:text-white ${FOCUS_RING}`}
             >
-              workcaselab.com.tr
+              Veri kaynakları
             </a>
             <a
               href={WORKCASE_SIGNUP_URL}
               target="_blank"
               rel="noreferrer"
-              className="text-slate-300 hover:text-white"
+              className={`rounded text-slate-300 hover:text-white ${FOCUS_RING}`}
             >
-              Kayıt Ol
+              Hesap oluştur
+              <NewTabHint />
             </a>
-          </div>
+            <a
+              href={WORKCASE_HOME_URL}
+              target="_blank"
+              rel="noreferrer"
+              className={`inline-flex items-center gap-1.5 rounded text-sky-300 hover:underline ${FOCUS_RING}`}
+            >
+              workcaselab.com.tr
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              <NewTabHint />
+            </a>
+          </nav>
         </div>
       </footer>
     </div>

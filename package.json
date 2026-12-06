@@ -16,6 +16,7 @@
     "data:turkey": "node pipeline/fetch_turkey_layers.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
     "geotiff": "^2.1.3",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",

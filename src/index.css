@@ -1,14 +1,65 @@
 @import "tailwindcss";
 
+@theme {
+  --font-landing: "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
 html,
-body,
-#root {
-  height: 100%;
+body {
   width: 100%;
   margin: 0;
   padding: 0;
-  overflow: hidden;
   background-color: #020617;
+}
+
+html {
+  /* Yapışkan başlığın altında kalmasın diye bölüm bağlantılarında boşluk */
+  scroll-padding-top: 5.5rem;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/*
+ * Sayfa kaydırması yalnız harita görünümünde kapalıdır (App, <html> etiketine
+ * map-mode sınıfını ekler). Tanıtım sayfası fare, klavye ve dokunmayla kaydırılır.
+ */
+html.map-mode,
+html.map-mode body,
+html.map-mode #root {
+  height: 100%;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.map-mode) {
+    scroll-behavior: smooth;
+  }
+}
+
+@keyframes quake-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+.quake-ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: quake-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quake-ping {
+    animation: none;
+    opacity: 0;
+  }
 }
 
 .maplibregl-popup-content {
