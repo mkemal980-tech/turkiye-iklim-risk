@@ -1,0 +1,364 @@
+import {
+  AlertTriangle,
+  CloudRain,
+  Droplets,
+  ExternalLink,
+  MapPin,
+  Mountain,
+  Waves,
+  Wind,
+  X,
+} from 'lucide-react';
+import { getPortalsForProvince } from '../data/turkeyIrapProfiles';
+import { describeWeatherCode } from '../lib/openMeteo';
+import {
+  CogReadResult,
+  LiveFeedsState,
+  PlaceOpenMeteoReport,
+  SelectedLocation,
+} from '../types/risk';
+
+interface LocationRiskPanelProps {
+  location: SelectedLocation;
+  liveFeeds: LiveFeedsState;
+  report: PlaceOpenMeteoReport | null;
+  loading: boolean;
+  error: string | null;
+  cogResult: CogReadResult | null;
+  onClose: () => void;
+}
+
+function badgeClass(level: string): string {
+  switch (level) {
+    case 'Çok Yüksek':
+      return 'border-red-500/40 bg-red-500/15 text-red-300';
+    case 'Yüksek':
+      return 'border-orange-500/40 bg-orange-500/15 text-orange-300';
+    case 'Orta':
+      return 'border-amber-500/40 bg-amber-500/15 text-amber-300';
+    default:
+      return 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300';
+  }
+}
+
+export function LocationRiskPanel({
+  location,
+  liveFeeds,
+  report,
+  loading,
+  error,
+  cogResult,
+  onClose,
+}: LocationRiskPanelProps) {
+  const provincePlate = location.province?.plate;
+  const mgmAlerts = provincePlate
+    ? liveFeeds.mgmWarnings.warnings.filter((w) => w.plate === provincePlate)
+    : [];
+  const damInfo = provincePlate
+    ? liveFeeds.dams.features.find((d) => d.properties.plate === provincePlate)
+    : undefined;
+  const portals = getPortalsForProvince(provincePlate);
+  return (
+    <aside className="absolute bottom-3 right-3 top-3 z-20 flex w-[360px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-950/92 shadow-2xl backdrop-blur-xl">
+      {/* Header */}
+      <div className="flex items-start justify-between border-b border-slate-800/80 px-4 py-3.5">
+        <div className="min-w-0 pr-2">
+          <div className="flex items-center gap-1.5 text-sky-400">
+            <MapPin className="h-4 w-4 shrink-0" />
+            <h2 className="truncate text-sm font-bold text-slate-100">{location.label}</h2>
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
+            <span>
+              {location.lat.toFixed(4)}°K, {location.lon.toFixed(4)}°D
+            </span>
+            {location.province && (
+              <span>
+                En yakın il: <strong className="text-slate-200">{location.province.name}</strong>
+              </span>
+            )}
+            {report?.elevation !== null && report?.elevation !== undefined && (
+              <span className="flex items-center gap-1">
+                <Mountain className="h-3 w-3" />
+                {Math.round(report.elevation)} m
+              </span>
+            )}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Body */}
+      <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3.5">
+        {cogResult && cogResult.status === 'ok' && (
+          <div className="rounded-xl border border-sky-500/40 bg-sky-500/10 p-3">
+            <div className="text-[11px] font-medium text-sky-300">
+              Aktif Katman Değeri ({cogResult.layerName})
+            </div>
+            {cogResult.value !== null && (
+              <div className="mt-1 text-lg font-bold text-white">
+                {cogResult.value}{' '}
+                <span className="text-xs font-normal text-slate-300">{cogResult.unit}</span>
+              </div>
+            )}
+            {cogResult.detail && (
+              <div className="mt-0.5 text-[11px] font-medium text-sky-200/95">
+                {cogResult.detail}
+              </div>
+            )}
+          </div>
+        )}
+
+        {mgmAlerts.map((alert) => {
+          const levelStyle =
+            alert.level === 'red'
+              ? 'border-red-500/50 bg-red-500/15 text-red-200'
+              : alert.level === 'orange'
+                ? 'border-orange-500/50 bg-orange-500/15 text-orange-200'
+                : 'border-amber-500/50 bg-amber-500/12 text-amber-100';
+          const levelTitle =
+            alert.level === 'red'
+              ? 'Kırmızı Uyarı'
+              : alert.level === 'orange'
+                ? 'Turuncu Uyarı'
+                : 'Sarı Uyarı';
+          return (
+            <div key={alert.id} className={`rounded-xl border p-3 text-xs ${levelStyle}`}>
+              <div className="flex items-center justify-between gap-2 font-semibold">
+                <span className="flex items-center gap-1.5">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                  MGM MeteoUYARI • {alert.province}
+                </span>
+                <span className="rounded-full bg-black/25 px-2 py-0.5 text-[10px]">{levelTitle}</span>
+              </div>
+              <div className="mt-1 text-[11px] font-medium">{alert.event}</div>
+              {alert.description && (
+                <p className="mt-1 text-[10px] leading-relaxed opacity-90">{alert.description}</p>
+              )}
+            </div>
+          );
+        })}
+
+        {damInfo && (
+          <div className="flex items-center justify-between rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-2.5 text-xs">
+            <div>
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-cyan-300">
+                <Waves className="h-3.5 w-3.5" />
+                {damInfo.properties.province} Baraj Doluluğu
+              </div>
+              <div className="mt-0.5 text-[10px] text-slate-300">
+                {damInfo.properties.status || 'Normal'}
+                {damInfo.properties.reservoirCount
+                  ? ` • ${damInfo.properties.reservoirCount} baraj`
+                  : ''}
+                {damInfo.properties.delta7d !== null && damInfo.properties.delta7d !== undefined
+                  ? ` • 7g: ${damInfo.properties.delta7d >= 0 ? '+' : ''}${damInfo.properties.delta7d}%`
+                  : ''}
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-base font-bold text-white">
+                %{damInfo.properties.occupancyPct}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {loading && (
+          <div className="space-y-2.5">
+            <div className="h-16 animate-pulse rounded-xl bg-slate-900" />
+            <div className="h-28 animate-pulse rounded-xl bg-slate-900" />
+            <div className="h-32 animate-pulse rounded-xl bg-slate-900" />
+          </div>
+        )}
+
+        {error && (
+          <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-200">
+            Open-Meteo verisi alınamadı: {error}
+          </div>
+        )}
+
+        {!loading && report && (
+          <>
+            {/* Current Conditions */}
+            {report.current && (
+              <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+                <div>
+                  <div className="text-[10px] text-slate-400">Anlık Sıcaklık</div>
+                  <div className="mt-0.5 text-base font-bold text-slate-100">
+                    {report.current.temperature.toFixed(1)} °C
+                  </div>
+                  <div className="text-[10px] text-sky-300">
+                    {describeWeatherCode(report.current.weatherCode)}
+                  </div>
+                </div>
+                <div>
+                  <div className="flex items-center gap-1 text-[10px] text-slate-400">
+                    <Droplets className="h-3 w-3" /> Nem
+                  </div>
+                  <div className="mt-0.5 text-base font-bold text-slate-100">
+                    %{Math.round(report.current.humidity)}
+                  </div>
+                </div>
+                <div>
+                  <div className="flex items-center gap-1 text-[10px] text-slate-400">
+                    <Wind className="h-3 w-3" /> Rüzgâr
+                  </div>
+                  <div className="mt-0.5 text-base font-bold text-slate-100">
+                    {Math.round(report.current.windSpeed)} km/sa
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Weekly Risk Badges */}
+            <div>
+              <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                7 Günlük Risk Özeti
+              </h3>
+              <div className="space-y-1.5">
+                {report.riskBadges.map((b) => (
+                  <div
+                    key={b.key}
+                    className="flex items-center justify-between rounded-xl border border-slate-800/80 bg-slate-900/50 px-3 py-2"
+                  >
+                    <div className="min-w-0 pr-2">
+                      <div className="text-xs font-medium text-slate-100">{b.label}</div>
+                      <div className="truncate text-[10px] text-slate-400">{b.detail}</div>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badgeClass(
+                        b.level
+                      )}`}
+                    >
+                      {b.level} ({b.score})
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Copernicus CAMS Air Quality */}
+            {report.airQuality && (
+              <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+                <div className="mb-2 flex items-center justify-between">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    Hava Kalitesi (Copernicus CAMS)
+                  </h3>
+                  <span className="text-xs font-bold text-sky-300">
+                    EU AQI: {report.airQuality.europeanAqi ?? '-'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-4 gap-2 text-center text-[11px]">
+                  <div className="rounded-lg bg-slate-950/70 p-1.5">
+                    <div className="text-[10px] text-slate-400">PM2.5</div>
+                    <div className="font-semibold text-slate-100">
+                      {report.airQuality.pm25?.toFixed(1) ?? '-'}
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-slate-950/70 p-1.5">
+                    <div className="text-[10px] text-slate-400">PM10</div>
+                    <div className="font-semibold text-slate-100">
+                      {report.airQuality.pm10?.toFixed(1) ?? '-'}
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-slate-950/70 p-1.5">
+                    <div className="text-[10px] text-slate-400">NO₂</div>
+                    <div className="font-semibold text-slate-100">
+                      {report.airQuality.no2?.toFixed(1) ?? '-'}
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-slate-950/70 p-1.5">
+                    <div className="text-[10px] text-slate-400">O₃</div>
+                    <div className="font-semibold text-slate-100">
+                      {report.airQuality.ozone?.toFixed(0) ?? '-'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 7-Day Daily Forecast */}
+            <div>
+              <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                7 Günlük Tahmin (ECMWF / ICON)
+              </h3>
+              <div className="space-y-1">
+                {report.daily.map((d) => (
+                  <div
+                    key={d.date}
+                    className="grid grid-cols-[88px_1fr_72px_58px] items-center gap-2 rounded-lg bg-slate-900/50 px-2.5 py-1.5 text-[11px]"
+                  >
+                    <span className="text-slate-300">
+                      {new Date(d.date).toLocaleDateString('tr-TR', {
+                        weekday: 'short',
+                        day: 'numeric',
+                        month: 'short',
+                      })}
+                    </span>
+                    <span className="truncate text-slate-400">
+                      {describeWeatherCode(d.weatherCode)}
+                    </span>
+                    <span className="flex items-center justify-end gap-1 text-sky-300">
+                      <CloudRain className="h-3 w-3" />
+                      {d.precipSum.toFixed(1)} mm
+                    </span>
+                    <span className="text-right font-medium text-slate-100">
+                      {Math.round(d.tempMin)}°/{Math.round(d.tempMax)}°
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-3">
+              <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Yerel Kurum & Açık Veri Kaynakları
+              </h3>
+              <div className="space-y-1.5">
+                {portals.municipal.map((p) => (
+                  <a
+                    key={p.url}
+                    href={p.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-between rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-1.5 text-[11px] text-sky-200 hover:bg-sky-500/20"
+                  >
+                    <span className="truncate pr-2">
+                      <strong>{p.institution}</strong> • {p.label}
+                    </span>
+                    <ExternalLink className="h-3 w-3 shrink-0" />
+                  </a>
+                ))}
+                {portals.national.map((p) => (
+                  <a
+                    key={p.url}
+                    href={p.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-between rounded-lg bg-slate-950/70 px-2.5 py-1.5 text-[11px] text-slate-300 hover:bg-slate-800"
+                  >
+                    <span className="truncate pr-2">
+                      <strong className="text-slate-200">{p.institution}</strong> • {p.label}
+                    </span>
+                    <ExternalLink className="h-3 w-3 shrink-0 text-slate-400" />
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            <p className="text-[10px] leading-relaxed text-slate-500">
+              Veriler Open-Meteo (ECMWF/ICON), Copernicus CAMS ve Copernicus GloFAS açık API’leri
+              üzerinden ticari olmayan amaçla çekilmektedir.
+            </p>
+          </>
+        )}
+      </div>
+    </aside>
+  );
+}

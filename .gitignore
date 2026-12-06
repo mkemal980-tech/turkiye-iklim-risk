@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.local
+*.tif
+!public/data/layers/*.tif
+*.tiff
+*.mbtiles
+*.pmtiles
+*.gpkg
+!pipeline/palettes/*.txt
+.DS_Store
+.tmp_layers_raw/

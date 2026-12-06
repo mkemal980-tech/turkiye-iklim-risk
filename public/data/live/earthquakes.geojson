@@ -1,0 +1,3386 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          38.44817,
+          38.092
+        ]
+      },
+      "properties": {
+        "id": "afad-736404",
+        "kind": "earthquake",
+        "title": "M2.3 — Çelikhan (Adıyaman)",
+        "source": "AFAD",
+        "time": "2026-12-06T05:24:31.000Z",
+        "magnitude": 2.3,
+        "depthKm": 8.5,
+        "location": "Çelikhan (Adıyaman)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736404"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.99483,
+          39.20467
+        ]
+      },
+      "properties": {
+        "id": "afad-736403",
+        "kind": "earthquake",
+        "title": "M2.0 — Akhisar (Manisa)",
+        "source": "AFAD",
+        "time": "2026-12-06T05:05:34.000Z",
+        "magnitude": 2,
+        "depthKm": 8.65,
+        "location": "Akhisar (Manisa)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736403"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.99317,
+          39.21067
+        ]
+      },
+      "properties": {
+        "id": "afad-736399",
+        "kind": "earthquake",
+        "title": "M2.5 — Akhisar (Manisa)",
+        "source": "AFAD",
+        "time": "2026-12-06T03:39:32.000Z",
+        "magnitude": 2.5,
+        "depthKm": 7.86,
+        "location": "Akhisar (Manisa)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736399"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.49167,
+          37.08333
+        ]
+      },
+      "properties": {
+        "id": "afad-736389",
+        "kind": "earthquake",
+        "title": "M2.1 — Toroslar (Mersin)",
+        "source": "AFAD",
+        "time": "2026-12-06T02:11:18.000Z",
+        "magnitude": 2.1,
+        "depthKm": 7,
+        "location": "Toroslar (Mersin)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736389"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.5885,
+          37.871
+        ]
+      },
+      "properties": {
+        "id": "afad-736387",
+        "kind": "earthquake",
+        "title": "M2.0 — Germencik (Aydın)",
+        "source": "AFAD",
+        "time": "2026-12-06T02:05:14.000Z",
+        "magnitude": 2,
+        "depthKm": 7.39,
+        "location": "Germencik (Aydın)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736387"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          25.86583,
+          39.43717
+        ]
+      },
+      "properties": {
+        "id": "afad-736385",
+        "kind": "earthquake",
+        "title": "M2.1 — Ege Denizi - [17.84 km] Ayvacık (Çanakkale)",
+        "source": "AFAD",
+        "time": "2026-12-06T01:30:49.000Z",
+        "magnitude": 2.1,
+        "depthKm": 7.03,
+        "location": "Ege Denizi - [17.84 km] Ayvacık (Çanakkale)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736385"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.4385,
+          38.59783
+        ]
+      },
+      "properties": {
+        "id": "afad-736375",
+        "kind": "earthquake",
+        "title": "M2.4 — Sultandağı (Afyonkarahisar)",
+        "source": "AFAD",
+        "time": "2026-12-05T23:48:33.000Z",
+        "magnitude": 2.4,
+        "depthKm": 14.57,
+        "location": "Sultandağı (Afyonkarahisar)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736375"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.59283,
+          37.86833
+        ]
+      },
+      "properties": {
+        "id": "afad-736373",
+        "kind": "earthquake",
+        "title": "M2.0 — Germencik (Aydın)",
+        "source": "AFAD",
+        "time": "2026-12-05T22:57:48.000Z",
+        "magnitude": 2,
+        "depthKm": 7,
+        "location": "Germencik (Aydın)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736373"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.12067,
+          39.41267
+        ]
+      },
+      "properties": {
+        "id": "afad-736368",
+        "kind": "earthquake",
+        "title": "M2.6 — Ovacık (Tunceli)",
+        "source": "AFAD",
+        "time": "2026-12-05T21:02:43.000Z",
+        "magnitude": 2.6,
+        "depthKm": 12.18,
+        "location": "Ovacık (Tunceli)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736368"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.63717,
+          38.6065
+        ]
+      },
+      "properties": {
+        "id": "afad-736361",
+        "kind": "earthquake",
+        "title": "M2.1 — Ege Denizi - İzmir Körfezi - [08.87 km] Karaburun (İzmir)",
+        "source": "AFAD",
+        "time": "2026-12-05T19:57:52.000Z",
+        "magnitude": 2.1,
+        "depthKm": 7.03,
+        "location": "Ege Denizi - İzmir Körfezi - [08.87 km] Karaburun (İzmir)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736361"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.86033,
+          40.15333
+        ]
+      },
+      "properties": {
+        "id": "afad-736362",
+        "kind": "earthquake",
+        "title": "M2.0 — Beypazarı (Ankara)",
+        "source": "AFAD",
+        "time": "2026-12-05T19:48:31.000Z",
+        "magnitude": 2,
+        "depthKm": 7,
+        "location": "Beypazarı (Ankara)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736362"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.01433,
+          39.84633
+        ]
+      },
+      "properties": {
+        "id": "afad-736351",
+        "kind": "earthquake",
+        "title": "M2.3 — Kemah (Erzincan)",
+        "source": "AFAD",
+        "time": "2026-12-05T16:37:52.000Z",
+        "magnitude": 2.3,
+        "depthKm": 16.87,
+        "location": "Kemah (Erzincan)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736351"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.3583,
+          37.0868
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261205-185705-37.09",
+        "kind": "earthquake",
+        "title": "M2.1 — KIZILAGAC-ULA (MUGLA)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-05T15:57:05.000Z",
+        "magnitude": 2.1,
+        "depthKm": 4.7,
+        "location": "KIZILAGAC-ULA (MUGLA)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.8685,
+          37.1412
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261205-165243-37.14",
+        "kind": "earthquake",
+        "title": "M2.2 — BAGDAMLARI-MILAS (MUGLA)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-05T13:52:43.000Z",
+        "magnitude": 2.2,
+        "depthKm": 8,
+        "location": "BAGDAMLARI-MILAS (MUGLA)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.8605,
+          40.7905
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261205-124229-40.79",
+        "kind": "earthquake",
+        "title": "M2.0 — MARMARA DENIZI",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-05T09:42:29.000Z",
+        "magnitude": 2,
+        "depthKm": 17.2,
+        "location": "MARMARA DENIZI",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          35.61833,
+          37.55167
+        ]
+      },
+      "properties": {
+        "id": "afad-736320",
+        "kind": "earthquake",
+        "title": "M2.9 — Kozan (Adana)",
+        "source": "AFAD",
+        "time": "2026-12-05T08:52:43.000Z",
+        "magnitude": 2.9,
+        "depthKm": 7.81,
+        "location": "Kozan (Adana)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736320"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          30.77933,
+          36.983
+        ]
+      },
+      "properties": {
+        "id": "afad-736321",
+        "kind": "earthquake",
+        "title": "M2.1 — Kepez (Antalya)",
+        "source": "AFAD",
+        "time": "2026-12-05T08:40:08.000Z",
+        "magnitude": 2.1,
+        "depthKm": 96.91,
+        "location": "Kepez (Antalya)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736321"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          43.7795,
+          41.331
+        ]
+      },
+      "properties": {
+        "id": "afad-736319",
+        "kind": "earthquake",
+        "title": "M2.2 — Ninotsminda, Samtskhe-Javakheti (Gürcistan) - [43.02 km] Akyaka (Kars)",
+        "source": "AFAD",
+        "time": "2026-12-05T08:27:22.000Z",
+        "magnitude": 2.2,
+        "depthKm": 7.07,
+        "location": "Ninotsminda, Samtskhe-Javakheti (Gürcistan) - [43.02 km] Akyaka (Kars)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736319"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.3222,
+          35.9498
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261205-112142-35.95",
+        "kind": "earthquake",
+        "title": "M2.2 — EGE DENIZI",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-05T08:21:42.000Z",
+        "magnitude": 2.2,
+        "depthKm": 6.4,
+        "location": "EGE DENIZI",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.7825,
+          40.8715
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261205-102425-40.87",
+        "kind": "earthquake",
+        "title": "M2.0 — MERKESLER-(BOLU)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-05T07:24:25.000Z",
+        "magnitude": 2,
+        "depthKm": 5.5,
+        "location": "MERKESLER-(BOLU)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          35.58867,
+          37.55767
+        ]
+      },
+      "properties": {
+        "id": "afad-736312",
+        "kind": "earthquake",
+        "title": "M2.0 — Kozan (Adana)",
+        "source": "AFAD",
+        "time": "2026-12-05T05:56:26.000Z",
+        "magnitude": 2,
+        "depthKm": 11.03,
+        "location": "Kozan (Adana)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736312"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          36.45083,
+          38.06617
+        ]
+      },
+      "properties": {
+        "id": "afad-736311",
+        "kind": "earthquake",
+        "title": "M2.0 — Göksun (Kahramanmaraş)",
+        "source": "AFAD",
+        "time": "2026-12-05T05:32:58.000Z",
+        "magnitude": 2,
+        "depthKm": 7,
+        "location": "Göksun (Kahramanmaraş)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736311"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.78483,
+          40.85083
+        ]
+      },
+      "properties": {
+        "id": "afad-736309",
+        "kind": "earthquake",
+        "title": "M3.2 — Merkez (Bolu)",
+        "source": "AFAD",
+        "time": "2026-12-05T05:04:34.000Z",
+        "magnitude": 3.2,
+        "depthKm": 9.17,
+        "location": "Merkez (Bolu)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736309"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.8515,
+          40.105
+        ]
+      },
+      "properties": {
+        "id": "afad-736306",
+        "kind": "earthquake",
+        "title": "M2.7 — Aziziye (Erzurum)",
+        "source": "AFAD",
+        "time": "2026-12-05T04:27:45.000Z",
+        "magnitude": 2.7,
+        "depthKm": 15.05,
+        "location": "Aziziye (Erzurum)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736306"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.4225,
+          40.84983
+        ]
+      },
+      "properties": {
+        "id": "afad-736308",
+        "kind": "earthquake",
+        "title": "M2.0 — İskilip (Çorum)",
+        "source": "AFAD",
+        "time": "2026-12-05T04:22:39.000Z",
+        "magnitude": 2,
+        "depthKm": 11.74,
+        "location": "İskilip (Çorum)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736308"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          25.679,
+          36.643
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261205-071014-36.64",
+        "kind": "earthquake",
+        "title": "M2.0 — EGE DENIZI",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-05T04:10:14.000Z",
+        "magnitude": 2,
+        "depthKm": 9.3,
+        "location": "EGE DENIZI",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.1975,
+          40.36767
+        ]
+      },
+      "properties": {
+        "id": "afad-736304",
+        "kind": "earthquake",
+        "title": "M2.4 — Biga (Çanakkale)",
+        "source": "AFAD",
+        "time": "2026-12-05T03:37:56.000Z",
+        "magnitude": 2.4,
+        "depthKm": 7,
+        "location": "Biga (Çanakkale)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736304"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.2065,
+          40.368
+        ]
+      },
+      "properties": {
+        "id": "afad-736303",
+        "kind": "earthquake",
+        "title": "M2.3 — Biga (Çanakkale)",
+        "source": "AFAD",
+        "time": "2026-12-05T03:25:30.000Z",
+        "magnitude": 2.3,
+        "depthKm": 7,
+        "location": "Biga (Çanakkale)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736303"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          25.69733,
+          37.99317
+        ]
+      },
+      "properties": {
+        "id": "afad-736301",
+        "kind": "earthquake",
+        "title": "M2.3 — Ege Denizi - [58.25 km] Çeşme (İzmir)",
+        "source": "AFAD",
+        "time": "2026-12-05T03:21:25.000Z",
+        "magnitude": 2.3,
+        "depthKm": 8.14,
+        "location": "Ege Denizi - [58.25 km] Çeşme (İzmir)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736301"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          38.8815,
+          38.3855
+        ]
+      },
+      "properties": {
+        "id": "afad-736299",
+        "kind": "earthquake",
+        "title": "M2.2 — Sivrice (Elazığ)",
+        "source": "AFAD",
+        "time": "2026-12-05T02:09:57.000Z",
+        "magnitude": 2.2,
+        "depthKm": 11.25,
+        "location": "Sivrice (Elazığ)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736299"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          37.68017,
+          38.032
+        ]
+      },
+      "properties": {
+        "id": "afad-736288",
+        "kind": "earthquake",
+        "title": "M2.9 — Doğanşehir (Malatya)",
+        "source": "AFAD",
+        "time": "2026-12-05T00:48:26.000Z",
+        "magnitude": 2.9,
+        "depthKm": 7.01,
+        "location": "Doğanşehir (Malatya)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736288"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          38.7835,
+          38.34567
+        ]
+      },
+      "properties": {
+        "id": "afad-736289",
+        "kind": "earthquake",
+        "title": "M2.0 — Kale (Malatya)",
+        "source": "AFAD",
+        "time": "2026-12-05T00:39:18.000Z",
+        "magnitude": 2,
+        "depthKm": 10.21,
+        "location": "Kale (Malatya)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736289"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          43.8697,
+          41.025
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261205-010712-41.02",
+        "kind": "earthquake",
+        "title": "M2.0 — ERMENISTAN",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-04T22:07:12.000Z",
+        "magnitude": 2,
+        "depthKm": 4.5,
+        "location": "ERMENISTAN",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          41.35833,
+          39.8125
+        ]
+      },
+      "properties": {
+        "id": "afad-736282",
+        "kind": "earthquake",
+        "title": "M2.5 — Palandöken (Erzurum)",
+        "source": "AFAD",
+        "time": "2026-12-04T21:56:46.000Z",
+        "magnitude": 2.5,
+        "depthKm": 15.27,
+        "location": "Palandöken (Erzurum)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736282"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.6727,
+          40.1497
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261204-233427-40.15",
+        "kind": "earthquake",
+        "title": "M2.1 — TURKIYE-ERMENISTAN SINIR BOLGESI",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-04T20:34:27.000Z",
+        "magnitude": 2.1,
+        "depthKm": 1.3,
+        "location": "TURKIYE-ERMENISTAN SINIR BOLGESI",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.3598,
+          36.8922
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261204-231737-36.89",
+        "kind": "earthquake",
+        "title": "M2.1 — KALEMLER-MANAVGAT (ANTALYA)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-04T20:17:37.000Z",
+        "magnitude": 2.1,
+        "depthKm": 33.9,
+        "location": "KALEMLER-MANAVGAT (ANTALYA)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          25.6348,
+          39.742
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261204-202053-39.74",
+        "kind": "earthquake",
+        "title": "M2.0 — EGE DENIZI",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-04T17:20:53.000Z",
+        "magnitude": 2,
+        "depthKm": 3.6,
+        "location": "EGE DENIZI",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.36317,
+          40.86
+        ]
+      },
+      "properties": {
+        "id": "afad-736261",
+        "kind": "earthquake",
+        "title": "M2.2 — İskilip (Çorum)",
+        "source": "AFAD",
+        "time": "2026-12-04T16:29:21.000Z",
+        "magnitude": 2.2,
+        "depthKm": 6.98,
+        "location": "İskilip (Çorum)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736261"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.15683,
+          38.419
+        ]
+      },
+      "properties": {
+        "id": "afad-736255",
+        "kind": "earthquake",
+        "title": "M2.3 — Dicle (Diyarbakır)",
+        "source": "AFAD",
+        "time": "2026-12-04T12:29:31.000Z",
+        "magnitude": 2.3,
+        "depthKm": 9.42,
+        "location": "Dicle (Diyarbakır)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736255"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.1332,
+          39.4135
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261204-151007-39.41",
+        "kind": "earthquake",
+        "title": "M2.2 — KOSELER-OVACIK (TUNCELI)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-04T12:10:07.000Z",
+        "magnitude": 2.2,
+        "depthKm": 5.3,
+        "location": "KOSELER-OVACIK (TUNCELI)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          25.7167,
+          36.6234
+        ]
+      },
+      "properties": {
+        "id": "emsc-20261204_0000150",
+        "kind": "earthquake",
+        "title": "M2.5 — DODECANESE ISLANDS, GREECE",
+        "source": "EMSC SeismicPortal",
+        "time": "2026-12-04T12:07:21.62Z",
+        "magnitude": 2.5,
+        "depthKm": -10.7,
+        "location": "DODECANESE ISLANDS, GREECE",
+        "url": "https://www.seismicportal.eu/eventdetails.html?unid=20261204_0000150"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.12933,
+          39.42933
+        ]
+      },
+      "properties": {
+        "id": "afad-736252",
+        "kind": "earthquake",
+        "title": "M2.1 — Ovacık (Tunceli)",
+        "source": "AFAD",
+        "time": "2026-12-04T11:43:47.000Z",
+        "magnitude": 2.1,
+        "depthKm": 6.98,
+        "location": "Ovacık (Tunceli)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736252"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          37.6735,
+          38.03017
+        ]
+      },
+      "properties": {
+        "id": "afad-736249",
+        "kind": "earthquake",
+        "title": "M3.0 — Doğanşehir (Malatya)",
+        "source": "AFAD",
+        "time": "2026-12-04T10:07:23.000Z",
+        "magnitude": 3,
+        "depthKm": 6.97,
+        "location": "Doğanşehir (Malatya)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736249"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          37.67333,
+          38.02833
+        ]
+      },
+      "properties": {
+        "id": "afad-736248",
+        "kind": "earthquake",
+        "title": "M3.6 — Doğanşehir (Malatya)",
+        "source": "AFAD",
+        "time": "2026-12-04T10:04:26.000Z",
+        "magnitude": 3.6,
+        "depthKm": 15.46,
+        "location": "Doğanşehir (Malatya)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736248"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          37.6595,
+          38.0375
+        ]
+      },
+      "properties": {
+        "id": "afad-736243",
+        "kind": "earthquake",
+        "title": "M2.2 — Doğanşehir (Malatya)",
+        "source": "AFAD",
+        "time": "2026-12-04T09:07:09.000Z",
+        "magnitude": 2.2,
+        "depthKm": 10.84,
+        "location": "Doğanşehir (Malatya)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736243"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.1095,
+          39.4208
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261204-120136-39.42",
+        "kind": "earthquake",
+        "title": "M2.0 — KOSELER-OVACIK (TUNCELI)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-04T09:01:36.000Z",
+        "magnitude": 2,
+        "depthKm": 7.4,
+        "location": "KOSELER-OVACIK (TUNCELI)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.11517,
+          39.417
+        ]
+      },
+      "properties": {
+        "id": "afad-736242",
+        "kind": "earthquake",
+        "title": "M2.0 — Ovacık (Tunceli)",
+        "source": "AFAD",
+        "time": "2026-12-04T08:51:56.000Z",
+        "magnitude": 2,
+        "depthKm": 12.19,
+        "location": "Ovacık (Tunceli)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736242"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.4298,
+          38.5682
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261204-113414-38.57",
+        "kind": "earthquake",
+        "title": "M2.1 — UCKUYU-SULTANDAGI (AFYONKARAHISAR)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-04T08:34:14.000Z",
+        "magnitude": 2.1,
+        "depthKm": 7.9,
+        "location": "UCKUYU-SULTANDAGI (AFYONKARAHISAR)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.7415,
+          39.8327
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261204-104952-39.83",
+        "kind": "earthquake",
+        "title": "M2.1 — KAYKILAR-BAYRAMIC (CANAKKALE)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-04T07:49:52.000Z",
+        "magnitude": 2.1,
+        "depthKm": 5.1,
+        "location": "KAYKILAR-BAYRAMIC (CANAKKALE)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          35.88117,
+          36.04567
+        ]
+      },
+      "properties": {
+        "id": "afad-736230",
+        "kind": "earthquake",
+        "title": "M4.0 — Akdeniz - [08.38 km] Samandağ (Hatay)",
+        "source": "AFAD",
+        "time": "2026-12-04T06:03:52.000Z",
+        "magnitude": 4,
+        "depthKm": 11.82,
+        "location": "Akdeniz - [08.38 km] Samandağ (Hatay)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736230"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.71517,
+          38.5935
+        ]
+      },
+      "properties": {
+        "id": "afad-736226",
+        "kind": "earthquake",
+        "title": "M2.0 — Merkez (Elazığ)",
+        "source": "AFAD",
+        "time": "2026-12-04T04:53:16.000Z",
+        "magnitude": 2,
+        "depthKm": 7.07,
+        "location": "Merkez (Elazığ)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736226"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          30.83717,
+          35.862
+        ]
+      },
+      "properties": {
+        "id": "afad-736224",
+        "kind": "earthquake",
+        "title": "M2.1 — Akdeniz - [63.49 km] Kumluca (Antalya)",
+        "source": "AFAD",
+        "time": "2026-12-04T04:35:06.000Z",
+        "magnitude": 2.1,
+        "depthKm": 7.92,
+        "location": "Akdeniz - [63.49 km] Kumluca (Antalya)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736224"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          42.7898,
+          38.7552
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261204-064930-38.76",
+        "kind": "earthquake",
+        "title": "M2.0 — YOLCATI-ADILCEVAZ (BITLIS)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-04T03:49:30.000Z",
+        "magnitude": 2,
+        "depthKm": 13.9,
+        "location": "YOLCATI-ADILCEVAZ (BITLIS)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          37.12,
+          37.356
+        ]
+      },
+      "properties": {
+        "id": "afad-736211",
+        "kind": "earthquake",
+        "title": "M2.0 — Pazarcık (Kahramanmaraş)",
+        "source": "AFAD",
+        "time": "2026-12-04T02:10:12.000Z",
+        "magnitude": 2,
+        "depthKm": 15.86,
+        "location": "Pazarcık (Kahramanmaraş)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736211"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          38.61317,
+          38.2085
+        ]
+      },
+      "properties": {
+        "id": "afad-736210",
+        "kind": "earthquake",
+        "title": "M2.0 — Pütürge (Malatya)",
+        "source": "AFAD",
+        "time": "2026-12-04T01:37:36.000Z",
+        "magnitude": 2,
+        "depthKm": 10.67,
+        "location": "Pütürge (Malatya)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736210"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.817,
+          40.17833
+        ]
+      },
+      "properties": {
+        "id": "afad-736209",
+        "kind": "earthquake",
+        "title": "M2.0 — Beypazarı (Ankara)",
+        "source": "AFAD",
+        "time": "2026-12-04T01:31:03.000Z",
+        "magnitude": 2,
+        "depthKm": 7,
+        "location": "Beypazarı (Ankara)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736209"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          30.9925,
+          37.18717
+        ]
+      },
+      "properties": {
+        "id": "afad-736214",
+        "kind": "earthquake",
+        "title": "M3.1 — Serik (Antalya)",
+        "source": "AFAD",
+        "time": "2026-12-04T00:57:12.000Z",
+        "magnitude": 3.1,
+        "depthKm": 20.51,
+        "location": "Serik (Antalya)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736214"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.8195,
+          37.1557
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261204-020842-37.16",
+        "kind": "earthquake",
+        "title": "M2.0 — KARACAHISAR-MILAS (MUGLA)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-03T23:08:42.000Z",
+        "magnitude": 2,
+        "depthKm": 9.6,
+        "location": "KARACAHISAR-MILAS (MUGLA)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.8898,
+          40.2333
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261204-001210-40.23",
+        "kind": "earthquake",
+        "title": "M2.1 — GEYIKPINARI-BEYPAZARI (ANKARA)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-03T21:12:10.000Z",
+        "magnitude": 2.1,
+        "depthKm": 7,
+        "location": "GEYIKPINARI-BEYPAZARI (ANKARA)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          36.67083,
+          37.071
+        ]
+      },
+      "properties": {
+        "id": "afad-736190",
+        "kind": "earthquake",
+        "title": "M2.1 — İslahiye (Gaziantep)",
+        "source": "AFAD",
+        "time": "2026-12-03T18:41:19.000Z",
+        "magnitude": 2.1,
+        "depthKm": 7,
+        "location": "İslahiye (Gaziantep)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736190"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.3823,
+          40.853
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261203-203127-40.85",
+        "kind": "earthquake",
+        "title": "M2.0 — KURUSARAY-ISKILIP (CORUM)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-03T17:31:27.000Z",
+        "magnitude": 2,
+        "depthKm": 9.7,
+        "location": "KURUSARAY-ISKILIP (CORUM)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.38567,
+          40.8635
+        ]
+      },
+      "properties": {
+        "id": "afad-736181",
+        "kind": "earthquake",
+        "title": "M2.1 — İskilip (Çorum)",
+        "source": "AFAD",
+        "time": "2026-12-03T16:07:38.000Z",
+        "magnitude": 2.1,
+        "depthKm": 6.95,
+        "location": "İskilip (Çorum)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736181"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.3663,
+          39.1037
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261203-170401-39.10",
+        "kind": "earthquake",
+        "title": "M2.0 — KOBAKLAR-GORDES (MANISA)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-03T14:04:01.000Z",
+        "magnitude": 2,
+        "depthKm": 27.8,
+        "location": "KOBAKLAR-GORDES (MANISA)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.3885,
+          40.864
+        ]
+      },
+      "properties": {
+        "id": "afad-736159",
+        "kind": "earthquake",
+        "title": "M3.0 — İskilip (Çorum)",
+        "source": "AFAD",
+        "time": "2026-12-03T13:17:51.000Z",
+        "magnitude": 3,
+        "depthKm": 14.92,
+        "location": "İskilip (Çorum)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736159"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.38067,
+          40.8595
+        ]
+      },
+      "properties": {
+        "id": "afad-736154",
+        "kind": "earthquake",
+        "title": "M2.4 — İskilip (Çorum)",
+        "source": "AFAD",
+        "time": "2026-12-03T12:37:05.000Z",
+        "magnitude": 2.4,
+        "depthKm": 7,
+        "location": "İskilip (Çorum)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736154"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.4062,
+          40.8752
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261203-152531-40.88",
+        "kind": "earthquake",
+        "title": "M2.3 — KIZILCABAYIR-ISKILIP (CORUM)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-03T12:25:31.000Z",
+        "magnitude": 2.3,
+        "depthKm": 11.8,
+        "location": "KIZILCABAYIR-ISKILIP (CORUM)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.415,
+          40.87517
+        ]
+      },
+      "properties": {
+        "id": "afad-736150",
+        "kind": "earthquake",
+        "title": "M2.2 — İskilip (Çorum)",
+        "source": "AFAD",
+        "time": "2026-12-03T12:15:19.000Z",
+        "magnitude": 2.2,
+        "depthKm": 9.63,
+        "location": "İskilip (Çorum)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736150"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.87283,
+          37.58567
+        ]
+      },
+      "properties": {
+        "id": "afad-736153",
+        "kind": "earthquake",
+        "title": "M2.0 — Ege Denizi - [27.25 km] Söke (Aydın)",
+        "source": "AFAD",
+        "time": "2026-12-03T12:13:26.000Z",
+        "magnitude": 2,
+        "depthKm": 7,
+        "location": "Ege Denizi - [27.25 km] Söke (Aydın)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736153"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.41267,
+          40.85
+        ]
+      },
+      "properties": {
+        "id": "afad-736149",
+        "kind": "earthquake",
+        "title": "M3.9 — İskilip (Çorum)",
+        "source": "AFAD",
+        "time": "2026-12-03T12:07:30.000Z",
+        "magnitude": 3.9,
+        "depthKm": 7.02,
+        "location": "İskilip (Çorum)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736149"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.38567,
+          40.87067
+        ]
+      },
+      "properties": {
+        "id": "afad-736148",
+        "kind": "earthquake",
+        "title": "M5.5 — İskilip (Çorum)",
+        "source": "AFAD",
+        "time": "2026-12-03T12:01:40.000Z",
+        "magnitude": 5.5,
+        "depthKm": 12.88,
+        "location": "İskilip (Çorum)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736148"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.93567,
+          36.386
+        ]
+      },
+      "properties": {
+        "id": "afad-736146",
+        "kind": "earthquake",
+        "title": "M2.2 — Akdeniz - [19.38 km] Fethiye (Muğla)",
+        "source": "AFAD",
+        "time": "2026-12-03T10:38:32.000Z",
+        "magnitude": 2.2,
+        "depthKm": 23.94,
+        "location": "Akdeniz - [19.38 km] Fethiye (Muğla)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736146"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          25.675,
+          36.644
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261203-122412-36.64",
+        "kind": "earthquake",
+        "title": "M2.3 — EGE DENIZI",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-03T09:24:12.000Z",
+        "magnitude": 2.3,
+        "depthKm": 4.7,
+        "location": "EGE DENIZI",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.5313,
+          40.716
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261203-121103-40.72",
+        "kind": "earthquake",
+        "title": "M2.1 — KARAKOY-(BOLU)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-03T09:11:03.000Z",
+        "magnitude": 2.1,
+        "depthKm": 7.6,
+        "location": "KARAKOY-(BOLU)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.44967,
+          38.593
+        ]
+      },
+      "properties": {
+        "id": "afad-736128",
+        "kind": "earthquake",
+        "title": "M2.2 — Sultandağı (Afyonkarahisar)",
+        "source": "AFAD",
+        "time": "2026-12-03T06:51:28.000Z",
+        "magnitude": 2.2,
+        "depthKm": 12.64,
+        "location": "Sultandağı (Afyonkarahisar)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736128"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.49933,
+          38.81267
+        ]
+      },
+      "properties": {
+        "id": "afad-736126",
+        "kind": "earthquake",
+        "title": "M2.1 — Ege Denizi - [17.47 km] Karaburun (İzmir)",
+        "source": "AFAD",
+        "time": "2026-12-03T05:47:27.000Z",
+        "magnitude": 2.1,
+        "depthKm": 13.85,
+        "location": "Ege Denizi - [17.47 km] Karaburun (İzmir)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736126"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.12467,
+          38.43333
+        ]
+      },
+      "properties": {
+        "id": "afad-736123",
+        "kind": "earthquake",
+        "title": "M2.7 — Sivrice (Elazığ)",
+        "source": "AFAD",
+        "time": "2026-12-03T04:40:22.000Z",
+        "magnitude": 2.7,
+        "depthKm": 10.67,
+        "location": "Sivrice (Elazığ)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736123"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.9183,
+          38.8923
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261203-070211-38.89",
+        "kind": "earthquake",
+        "title": "M2.1 — CANDARLI KORFEZI (EGE DENIZI)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-03T04:02:11.000Z",
+        "magnitude": 2.1,
+        "depthKm": 7.6,
+        "location": "CANDARLI KORFEZI (EGE DENIZI)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          37.9162,
+          38.3807
+        ]
+      },
+      "properties": {
+        "id": "emsc-20261203_0000047",
+        "kind": "earthquake",
+        "title": "M2.0 — CENTRAL TURKEY",
+        "source": "EMSC SeismicPortal",
+        "time": "2026-12-03T03:36:58.1Z",
+        "magnitude": 2,
+        "depthKm": -7.5,
+        "location": "CENTRAL TURKEY",
+        "url": "https://www.seismicportal.eu/eventdetails.html?unid=20261203_0000047"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.482,
+          39.612
+        ]
+      },
+      "properties": {
+        "id": "afad-736117",
+        "kind": "earthquake",
+        "title": "M2.1 — Çiçekdağı (Kırşehir)",
+        "source": "AFAD",
+        "time": "2026-12-03T03:36:12.000Z",
+        "magnitude": 2.1,
+        "depthKm": 13.98,
+        "location": "Çiçekdağı (Kırşehir)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736117"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          25.7213,
+          36.633
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261203-050144-36.63",
+        "kind": "earthquake",
+        "title": "M2.0 — EGE DENIZI",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-03T02:01:44.000Z",
+        "magnitude": 2,
+        "depthKm": 8.2,
+        "location": "EGE DENIZI",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          42.46283,
+          37.108
+        ]
+      },
+      "properties": {
+        "id": "afad-736100",
+        "kind": "earthquake",
+        "title": "M2.0 — Simele, Duhok (Irak) - [04.08 km] Silopi (Şırnak)",
+        "source": "AFAD",
+        "time": "2026-12-03T01:33:48.000Z",
+        "magnitude": 2,
+        "depthKm": 5.35,
+        "location": "Simele, Duhok (Irak) - [04.08 km] Silopi (Şırnak)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736100"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.5935,
+          37.2683
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261203-040140-37.27",
+        "kind": "earthquake",
+        "title": "M2.1 — YEMISENDERE-(MUGLA)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-03T01:01:40.000Z",
+        "magnitude": 2.1,
+        "depthKm": 18.9,
+        "location": "YEMISENDERE-(MUGLA)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.78983,
+          40.16983
+        ]
+      },
+      "properties": {
+        "id": "afad-736089",
+        "kind": "earthquake",
+        "title": "M2.3 — Beypazarı (Ankara)",
+        "source": "AFAD",
+        "time": "2026-12-03T00:12:19.000Z",
+        "magnitude": 2.3,
+        "depthKm": 7.01,
+        "location": "Beypazarı (Ankara)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736089"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          25.81267,
+          36.682
+        ]
+      },
+      "properties": {
+        "id": "afad-736086",
+        "kind": "earthquake",
+        "title": "M2.3 — Ege Denizi",
+        "source": "AFAD",
+        "time": "2026-12-02T23:16:21.000Z",
+        "magnitude": 2.3,
+        "depthKm": 6.89,
+        "location": "Ege Denizi",
+        "url": "https://deprem.afad.gov.tr/event-detail/736086"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          25.7973,
+          36.5787
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261203-011650-36.58",
+        "kind": "earthquake",
+        "title": "M2.1 — EGE DENIZI",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-02T22:16:50.000Z",
+        "magnitude": 2.1,
+        "depthKm": 5.5,
+        "location": "EGE DENIZI",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.4688,
+          37.8232
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261203-010501-37.82",
+        "kind": "earthquake",
+        "title": "M2.0 — ONIKI ADALAR (EGE DENIZI)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-02T22:05:01.000Z",
+        "magnitude": 2,
+        "depthKm": 1.2,
+        "location": "ONIKI ADALAR (EGE DENIZI)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          25.9345,
+          36.6415
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261203-010501-36.64",
+        "kind": "earthquake",
+        "title": "M2.2 — EGE DENIZI",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-02T22:05:01.000Z",
+        "magnitude": 2.2,
+        "depthKm": 4.2,
+        "location": "EGE DENIZI",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.64067,
+          40.8045
+        ]
+      },
+      "properties": {
+        "id": "afad-736071",
+        "kind": "earthquake",
+        "title": "M2.0 — Marmara Denizi - [17.98 km] Beylikdüzü (İstanbul)",
+        "source": "AFAD",
+        "time": "2026-12-02T20:45:16.000Z",
+        "magnitude": 2,
+        "depthKm": 11.42,
+        "location": "Marmara Denizi - [17.98 km] Beylikdüzü (İstanbul)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736071"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          37.824,
+          37.04917
+        ]
+      },
+      "properties": {
+        "id": "afad-736068",
+        "kind": "earthquake",
+        "title": "M2.3 — Nizip (Gaziantep)",
+        "source": "AFAD",
+        "time": "2026-12-02T20:02:33.000Z",
+        "magnitude": 2.3,
+        "depthKm": 11.48,
+        "location": "Nizip (Gaziantep)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736068"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          25.6708,
+          36.6488
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261202-222649-36.65",
+        "kind": "earthquake",
+        "title": "M2.1 — EGE DENIZI",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-02T19:26:49.000Z",
+        "magnitude": 2.1,
+        "depthKm": 1.1,
+        "location": "EGE DENIZI",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          36.40433,
+          36.587
+        ]
+      },
+      "properties": {
+        "id": "afad-736051",
+        "kind": "earthquake",
+        "title": "M3.2 — Kırıkhan (Hatay)",
+        "source": "AFAD",
+        "time": "2026-12-02T17:59:09.000Z",
+        "magnitude": 3.2,
+        "depthKm": 7,
+        "location": "Kırıkhan (Hatay)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736051"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.88417,
+          37.13233
+        ]
+      },
+      "properties": {
+        "id": "afad-736053",
+        "kind": "earthquake",
+        "title": "M2.1 — Milas (Muğla)",
+        "source": "AFAD",
+        "time": "2026-12-02T17:33:05.000Z",
+        "magnitude": 2.1,
+        "depthKm": 7.01,
+        "location": "Milas (Muğla)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736053"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          25.785,
+          36.74817
+        ]
+      },
+      "properties": {
+        "id": "afad-736049",
+        "kind": "earthquake",
+        "title": "M3.7 — Ege Denizi",
+        "source": "AFAD",
+        "time": "2026-12-02T16:42:17.000Z",
+        "magnitude": 3.7,
+        "depthKm": 7,
+        "location": "Ege Denizi",
+        "url": "https://deprem.afad.gov.tr/event-detail/736049"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.9823,
+          39.235
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261202-190701-39.23",
+        "kind": "earthquake",
+        "title": "M2.2 — YEMISLI-SIMAV (KUTAHYA)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-02T16:07:01.000Z",
+        "magnitude": 2.2,
+        "depthKm": 10.8,
+        "location": "YEMISLI-SIMAV (KUTAHYA)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.936,
+          39.24617
+        ]
+      },
+      "properties": {
+        "id": "afad-736044",
+        "kind": "earthquake",
+        "title": "M2.8 — Simav (Kütahya)",
+        "source": "AFAD",
+        "time": "2026-12-02T16:06:02.000Z",
+        "magnitude": 2.8,
+        "depthKm": 6.4,
+        "location": "Simav (Kütahya)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736044"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          36.39017,
+          36.59283
+        ]
+      },
+      "properties": {
+        "id": "afad-736041",
+        "kind": "earthquake",
+        "title": "M2.6 — Kırıkhan (Hatay)",
+        "source": "AFAD",
+        "time": "2026-12-02T14:45:22.000Z",
+        "magnitude": 2.6,
+        "depthKm": 7.15,
+        "location": "Kırıkhan (Hatay)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736041"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          42.87183,
+          38.9155
+        ]
+      },
+      "properties": {
+        "id": "afad-736036",
+        "kind": "earthquake",
+        "title": "M2.0 — Adilcevaz (Bitlis)",
+        "source": "AFAD",
+        "time": "2026-12-02T14:11:58.000Z",
+        "magnitude": 2,
+        "depthKm": 8.57,
+        "location": "Adilcevaz (Bitlis)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736036"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.8957,
+          37.1512
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261202-143110-37.15",
+        "kind": "earthquake",
+        "title": "M2.1 — KARACAAGAC-MILAS (MUGLA)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-02T11:31:10.000Z",
+        "magnitude": 2.1,
+        "depthKm": 2.8,
+        "location": "KARACAAGAC-MILAS (MUGLA)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          36.89833,
+          40.1835
+        ]
+      },
+      "properties": {
+        "id": "afad-736031",
+        "kind": "earthquake",
+        "title": "M2.0 — Yıldızeli (Sivas)",
+        "source": "AFAD",
+        "time": "2026-12-02T10:57:57.000Z",
+        "magnitude": 2,
+        "depthKm": 7,
+        "location": "Yıldızeli (Sivas)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736031"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          43.847,
+          41.4095
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261202-124354-41.41",
+        "kind": "earthquake",
+        "title": "M2.3 — GURCISTAN",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-02T09:43:54.000Z",
+        "magnitude": 2.3,
+        "depthKm": 5.4,
+        "location": "GURCISTAN",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          36.37383,
+          38.0135
+        ]
+      },
+      "properties": {
+        "id": "afad-736016",
+        "kind": "earthquake",
+        "title": "M2.4 — Göksun (Kahramanmaraş)",
+        "source": "AFAD",
+        "time": "2026-12-02T08:46:24.000Z",
+        "magnitude": 2.4,
+        "depthKm": 7.09,
+        "location": "Göksun (Kahramanmaraş)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736016"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.9522,
+          40.054
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261202-113317-40.05",
+        "kind": "earthquake",
+        "title": "M2.1 — YONCALIK-AZIZIYE (ERZURUM)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-02T08:33:17.000Z",
+        "magnitude": 2.1,
+        "depthKm": 12.5,
+        "location": "YONCALIK-AZIZIYE (ERZURUM)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.03433,
+          36.76167
+        ]
+      },
+      "properties": {
+        "id": "afad-736020",
+        "kind": "earthquake",
+        "title": "M2.2 — Ege Denizi - [32.36 km] Bodrum (Muğla)",
+        "source": "AFAD",
+        "time": "2026-12-02T06:49:57.000Z",
+        "magnitude": 2.2,
+        "depthKm": 7.01,
+        "location": "Ege Denizi - [32.36 km] Bodrum (Muğla)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736020"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.1525,
+          39.231
+        ]
+      },
+      "properties": {
+        "id": "afad-736013",
+        "kind": "earthquake",
+        "title": "M2.5 — Sındırgı (Balıkesir)",
+        "source": "AFAD",
+        "time": "2026-12-02T06:41:35.000Z",
+        "magnitude": 2.5,
+        "depthKm": 6.98,
+        "location": "Sındırgı (Balıkesir)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736013"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.3648,
+          40.34
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261202-093025-40.34",
+        "kind": "earthquake",
+        "title": "M2.2 — SARICALAR-SUNGURLU (CORUM)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-02T06:30:25.000Z",
+        "magnitude": 2.2,
+        "depthKm": 5,
+        "location": "SARICALAR-SUNGURLU (CORUM)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.8119,
+          35.6443
+        ]
+      },
+      "properties": {
+        "id": "emsc-20261202_0000111",
+        "kind": "earthquake",
+        "title": "M2.2 — EASTERN MEDITERRANEAN SEA",
+        "source": "EMSC SeismicPortal",
+        "time": "2026-12-02T06:26:41.84Z",
+        "magnitude": 2.2,
+        "depthKm": -1.8,
+        "location": "EASTERN MEDITERRANEAN SEA",
+        "url": "https://www.seismicportal.eu/eventdetails.html?unid=20261202_0000111"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.3082,
+          35.7368
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261202-091101-35.74",
+        "kind": "earthquake",
+        "title": "M2.0 — AKDENIZ",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-02T06:11:01.000Z",
+        "magnitude": 2,
+        "depthKm": 5,
+        "location": "AKDENIZ",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.7445,
+          35.54567
+        ]
+      },
+      "properties": {
+        "id": "afad-736010",
+        "kind": "earthquake",
+        "title": "M2.2 — Akdeniz - [71.18 km] Kaş (Antalya)",
+        "source": "AFAD",
+        "time": "2026-12-02T05:55:06.000Z",
+        "magnitude": 2.2,
+        "depthKm": 7.54,
+        "location": "Akdeniz - [71.18 km] Kaş (Antalya)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736010"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.29333,
+          39.46817
+        ]
+      },
+      "properties": {
+        "id": "afad-736009",
+        "kind": "earthquake",
+        "title": "M2.2 — Yedisu (Bingöl)",
+        "source": "AFAD",
+        "time": "2026-12-02T05:35:19.000Z",
+        "magnitude": 2.2,
+        "depthKm": 6.5,
+        "location": "Yedisu (Bingöl)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736009"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          37.8345,
+          37.80217
+        ]
+      },
+      "properties": {
+        "id": "afad-736005",
+        "kind": "earthquake",
+        "title": "M3.2 — Gölbaşı (Adıyaman)",
+        "source": "AFAD",
+        "time": "2026-12-02T05:12:40.000Z",
+        "magnitude": 3.2,
+        "depthKm": 9.74,
+        "location": "Gölbaşı (Adıyaman)",
+        "url": "https://deprem.afad.gov.tr/event-detail/736005"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.927,
+          36.82483
+        ]
+      },
+      "properties": {
+        "id": "afad-735997",
+        "kind": "earthquake",
+        "title": "M2.1 — Ege Denizi - [35.86 km] Bodrum (Muğla)",
+        "source": "AFAD",
+        "time": "2026-12-02T03:56:17.000Z",
+        "magnitude": 2.1,
+        "depthKm": 6.14,
+        "location": "Ege Denizi - [35.86 km] Bodrum (Muğla)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735997"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.8205,
+          39.19917
+        ]
+      },
+      "properties": {
+        "id": "afad-735988",
+        "kind": "earthquake",
+        "title": "M2.4 — Kırkağaç (Manisa)",
+        "source": "AFAD",
+        "time": "2026-12-02T02:29:22.000Z",
+        "magnitude": 2.4,
+        "depthKm": 7.02,
+        "location": "Kırkağaç (Manisa)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735988"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.5645,
+          38.35383
+        ]
+      },
+      "properties": {
+        "id": "afad-735978",
+        "kind": "earthquake",
+        "title": "M2.4 — Urla (İzmir)",
+        "source": "AFAD",
+        "time": "2026-12-01T23:41:47.000Z",
+        "magnitude": 2.4,
+        "depthKm": 9.04,
+        "location": "Urla (İzmir)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735978"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.6652,
+          37.4638
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261202-023714-37.46",
+        "kind": "earthquake",
+        "title": "M2.2 — KAYABUKU-MILAS (MUGLA)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-01T23:37:14.000Z",
+        "magnitude": 2.2,
+        "depthKm": 11.9,
+        "location": "KAYABUKU-MILAS (MUGLA)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.8797,
+          37.1445
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261202-020820-37.14",
+        "kind": "earthquake",
+        "title": "M2.0 — BAGDAMLARI-MILAS (MUGLA)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-01T23:08:20.000Z",
+        "magnitude": 2,
+        "depthKm": 13.8,
+        "location": "BAGDAMLARI-MILAS (MUGLA)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          45.28817,
+          38.68933
+        ]
+      },
+      "properties": {
+        "id": "afad-735962",
+        "kind": "earthquake",
+        "title": "M2.7 — Khoy, West Azarbaijan (İran) - [84.02 km] Başkale (Van)",
+        "source": "AFAD",
+        "time": "2026-12-01T20:37:12.000Z",
+        "magnitude": 2.7,
+        "depthKm": 7,
+        "location": "Khoy, West Azarbaijan (İran) - [84.02 km] Başkale (Van)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735962"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.80867,
+          39.20483
+        ]
+      },
+      "properties": {
+        "id": "afad-735960",
+        "kind": "earthquake",
+        "title": "M2.5 — Kırkağaç (Manisa)",
+        "source": "AFAD",
+        "time": "2026-12-01T20:05:48.000Z",
+        "magnitude": 2.5,
+        "depthKm": 6.19,
+        "location": "Kırkağaç (Manisa)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735960"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.845,
+          37.1087
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261201-182002-37.11",
+        "kind": "earthquake",
+        "title": "M2.0 — PINARARASI-MILAS (MUGLA)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-01T15:20:02.000Z",
+        "magnitude": 2,
+        "depthKm": 9.2,
+        "location": "PINARARASI-MILAS (MUGLA)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.79917,
+          39.12
+        ]
+      },
+      "properties": {
+        "id": "afad-735944",
+        "kind": "earthquake",
+        "title": "M2.0 — Karlıova (Bingöl)",
+        "source": "AFAD",
+        "time": "2026-12-01T14:48:41.000Z",
+        "magnitude": 2,
+        "depthKm": 6.98,
+        "location": "Karlıova (Bingöl)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735944"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          41.36217,
+          39.99867
+        ]
+      },
+      "properties": {
+        "id": "afad-735942",
+        "kind": "earthquake",
+        "title": "M2.1 — Yakutiye (Erzurum)",
+        "source": "AFAD",
+        "time": "2026-12-01T14:24:25.000Z",
+        "magnitude": 2.1,
+        "depthKm": 7,
+        "location": "Yakutiye (Erzurum)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735942"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.7787,
+          40.8702
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261201-151153-40.87",
+        "kind": "earthquake",
+        "title": "M2.1 — AVCILAR ACIKLARI-ISTANBUL (MARMARA DENIZI)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-01T12:11:53.000Z",
+        "magnitude": 2.1,
+        "depthKm": 6.4,
+        "location": "AVCILAR ACIKLARI-ISTANBUL (MARMARA DENIZI)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          41.0685,
+          39.80067
+        ]
+      },
+      "properties": {
+        "id": "afad-735925",
+        "kind": "earthquake",
+        "title": "M2.6 — Palandöken (Erzurum)",
+        "source": "AFAD",
+        "time": "2026-12-01T11:30:06.000Z",
+        "magnitude": 2.6,
+        "depthKm": 13.08,
+        "location": "Palandöken (Erzurum)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735925"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          41.07733,
+          39.79567
+        ]
+      },
+      "properties": {
+        "id": "afad-735920",
+        "kind": "earthquake",
+        "title": "M2.6 — Palandöken (Erzurum)",
+        "source": "AFAD",
+        "time": "2026-12-01T10:35:17.000Z",
+        "magnitude": 2.6,
+        "depthKm": 14.46,
+        "location": "Palandöken (Erzurum)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735920"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.28683,
+          36.9905
+        ]
+      },
+      "properties": {
+        "id": "afad-735922",
+        "kind": "earthquake",
+        "title": "M2.2 — Marmaris (Muğla)",
+        "source": "AFAD",
+        "time": "2026-12-01T10:16:29.000Z",
+        "magnitude": 2.2,
+        "depthKm": 7.42,
+        "location": "Marmaris (Muğla)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735922"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          30.56283,
+          37.91333
+        ]
+      },
+      "properties": {
+        "id": "afad-735912",
+        "kind": "earthquake",
+        "title": "M2.5 — Gönen (Isparta)",
+        "source": "AFAD",
+        "time": "2026-12-01T08:29:09.000Z",
+        "magnitude": 2.5,
+        "depthKm": 6.99,
+        "location": "Gönen (Isparta)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735912"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          38.87567,
+          38.38217
+        ]
+      },
+      "properties": {
+        "id": "afad-735908",
+        "kind": "earthquake",
+        "title": "M2.4 — Kale (Malatya)",
+        "source": "AFAD",
+        "time": "2026-12-01T08:13:31.000Z",
+        "magnitude": 2.4,
+        "depthKm": 7,
+        "location": "Kale (Malatya)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735908"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          35.5048,
+          40.4212
+        ]
+      },
+      "properties": {
+        "id": "koeri-20261201-110518-40.42",
+        "kind": "earthquake",
+        "title": "M2.0 — CAMURLU-GOYNUCEK (AMASYA)",
+        "source": "Kandilli (KOERİ)",
+        "time": "2026-12-01T08:05:18.000Z",
+        "magnitude": 2,
+        "depthKm": 23.1,
+        "location": "CAMURLU-GOYNUCEK (AMASYA)",
+        "url": "http://www.koeri.boun.edu.tr/scripts/lst0.asp"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          37.91817,
+          38.45733
+        ]
+      },
+      "properties": {
+        "id": "afad-735905",
+        "kind": "earthquake",
+        "title": "M2.7 — Akçadağ (Malatya)",
+        "source": "AFAD",
+        "time": "2026-12-01T06:46:37.000Z",
+        "magnitude": 2.7,
+        "depthKm": 7.04,
+        "location": "Akçadağ (Malatya)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735905"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.3565,
+          38.63933
+        ]
+      },
+      "properties": {
+        "id": "afad-735903",
+        "kind": "earthquake",
+        "title": "M2.2 — Genç (Bingöl)",
+        "source": "AFAD",
+        "time": "2026-12-01T06:31:00.000Z",
+        "magnitude": 2.2,
+        "depthKm": 14.88,
+        "location": "Genç (Bingöl)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735903"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.96317,
+          35.80633
+        ]
+      },
+      "properties": {
+        "id": "afad-735904",
+        "kind": "earthquake",
+        "title": "M2.1 — Akdeniz - [92.55 km] Marmaris (Muğla)",
+        "source": "AFAD",
+        "time": "2026-12-01T06:24:37.000Z",
+        "magnitude": 2.1,
+        "depthKm": 6.61,
+        "location": "Akdeniz - [92.55 km] Marmaris (Muğla)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735904"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.57867,
+          40.36933
+        ]
+      },
+      "properties": {
+        "id": "afad-735896",
+        "kind": "earthquake",
+        "title": "M2.4 — Mudanya (Bursa)",
+        "source": "AFAD",
+        "time": "2026-12-01T04:15:59.000Z",
+        "magnitude": 2.4,
+        "depthKm": 7,
+        "location": "Mudanya (Bursa)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735896"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          38.42967,
+          38.087
+        ]
+      },
+      "properties": {
+        "id": "afad-735894",
+        "kind": "earthquake",
+        "title": "M2.4 — Çelikhan (Adıyaman)",
+        "source": "AFAD",
+        "time": "2026-12-01T03:51:59.000Z",
+        "magnitude": 2.4,
+        "depthKm": 9.15,
+        "location": "Çelikhan (Adıyaman)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735894"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.57867,
+          40.36833
+        ]
+      },
+      "properties": {
+        "id": "afad-735888",
+        "kind": "earthquake",
+        "title": "M2.3 — Mudanya (Bursa)",
+        "source": "AFAD",
+        "time": "2026-12-01T03:06:46.000Z",
+        "magnitude": 2.3,
+        "depthKm": 7,
+        "location": "Mudanya (Bursa)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735888"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.77017,
+          39.24617
+        ]
+      },
+      "properties": {
+        "id": "afad-735884",
+        "kind": "earthquake",
+        "title": "M2.2 — Nazımiye (Tunceli)",
+        "source": "AFAD",
+        "time": "2026-12-01T02:16:07.000Z",
+        "magnitude": 2.2,
+        "depthKm": 11.38,
+        "location": "Nazımiye (Tunceli)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735884"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.57833,
+          40.3695
+        ]
+      },
+      "properties": {
+        "id": "afad-735880",
+        "kind": "earthquake",
+        "title": "M2.5 — Mudanya (Bursa)",
+        "source": "AFAD",
+        "time": "2026-12-01T02:12:31.000Z",
+        "magnitude": 2.5,
+        "depthKm": 10.14,
+        "location": "Mudanya (Bursa)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735880"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          25.7435,
+          39.38117
+        ]
+      },
+      "properties": {
+        "id": "afad-735872",
+        "kind": "earthquake",
+        "title": "M2.2 — Ege Denizi - [29.82 km] Ayvacık (Çanakkale)",
+        "source": "AFAD",
+        "time": "2026-11-30T23:25:24.000Z",
+        "magnitude": 2.2,
+        "depthKm": 7.09,
+        "location": "Ege Denizi - [29.82 km] Ayvacık (Çanakkale)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735872"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.02217,
+          36.28833
+        ]
+      },
+      "properties": {
+        "id": "afad-735857",
+        "kind": "earthquake",
+        "title": "M2.2 — Ege Denizi - [38.92 km] Marmaris (Muğla)",
+        "source": "AFAD",
+        "time": "2026-11-30T18:37:55.000Z",
+        "magnitude": 2.2,
+        "depthKm": 7.01,
+        "location": "Ege Denizi - [38.92 km] Marmaris (Muğla)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735857"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.2718,
+          40.0147
+        ]
+      },
+      "properties": {
+        "id": "emsc-20261130_0000276",
+        "kind": "earthquake",
+        "title": "M2.0 — WESTERN TURKEY",
+        "source": "EMSC SeismicPortal",
+        "time": "2026-11-30T18:19:44.7Z",
+        "magnitude": 2,
+        "depthKm": -5.3,
+        "location": "WESTERN TURKEY",
+        "url": "https://www.seismicportal.eu/eventdetails.html?unid=20261130_0000276"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.02667,
+          40.38083
+        ]
+      },
+      "properties": {
+        "id": "afad-735849",
+        "kind": "earthquake",
+        "title": "M3.1 — Biga (Çanakkale)",
+        "source": "AFAD",
+        "time": "2026-11-30T17:53:08.000Z",
+        "magnitude": 3.1,
+        "depthKm": 8.08,
+        "location": "Biga (Çanakkale)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735849"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          35.382,
+          35.8025
+        ]
+      },
+      "properties": {
+        "id": "afad-735837",
+        "kind": "earthquake",
+        "title": "M3.0 — Akdeniz",
+        "source": "AFAD",
+        "time": "2026-11-30T13:47:14.000Z",
+        "magnitude": 3,
+        "depthKm": 20.32,
+        "location": "Akdeniz",
+        "url": "https://deprem.afad.gov.tr/event-detail/735837"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.36833,
+          40.306
+        ]
+      },
+      "properties": {
+        "id": "afad-735831",
+        "kind": "earthquake",
+        "title": "M3.1 — Sungurlu (Çorum)",
+        "source": "AFAD",
+        "time": "2026-11-30T12:44:42.000Z",
+        "magnitude": 3.1,
+        "depthKm": 8.53,
+        "location": "Sungurlu (Çorum)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735831"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          36.29267,
+          37.763
+        ]
+      },
+      "properties": {
+        "id": "afad-735830",
+        "kind": "earthquake",
+        "title": "M2.1 — Andırın (Kahramanmaraş)",
+        "source": "AFAD",
+        "time": "2026-11-30T12:15:26.000Z",
+        "magnitude": 2.1,
+        "depthKm": 15.79,
+        "location": "Andırın (Kahramanmaraş)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735830"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          35.6,
+          37.55483
+        ]
+      },
+      "properties": {
+        "id": "afad-735829",
+        "kind": "earthquake",
+        "title": "M2.0 — Kozan (Adana)",
+        "source": "AFAD",
+        "time": "2026-11-30T11:45:11.000Z",
+        "magnitude": 2,
+        "depthKm": 7,
+        "location": "Kozan (Adana)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735829"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          35.59,
+          37.569
+        ]
+      },
+      "properties": {
+        "id": "afad-735818",
+        "kind": "earthquake",
+        "title": "M2.3 — Kozan (Adana)",
+        "source": "AFAD",
+        "time": "2026-11-30T06:26:27.000Z",
+        "magnitude": 2.3,
+        "depthKm": 7,
+        "location": "Kozan (Adana)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735818"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          35.61317,
+          37.52967
+        ]
+      },
+      "properties": {
+        "id": "afad-735817",
+        "kind": "earthquake",
+        "title": "M3.0 — Kozan (Adana)",
+        "source": "AFAD",
+        "time": "2026-11-30T06:25:55.000Z",
+        "magnitude": 3,
+        "depthKm": 10.89,
+        "location": "Kozan (Adana)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735817"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          38.4575,
+          38.20383
+        ]
+      },
+      "properties": {
+        "id": "afad-735811",
+        "kind": "earthquake",
+        "title": "M2.4 — Yeşilyurt (Malatya)",
+        "source": "AFAD",
+        "time": "2026-11-30T03:45:56.000Z",
+        "magnitude": 2.4,
+        "depthKm": 7,
+        "location": "Yeşilyurt (Malatya)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735811"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.80817,
+          39.20117
+        ]
+      },
+      "properties": {
+        "id": "afad-735808",
+        "kind": "earthquake",
+        "title": "M2.3 — Kırkağaç (Manisa)",
+        "source": "AFAD",
+        "time": "2026-11-30T01:36:18.000Z",
+        "magnitude": 2.3,
+        "depthKm": 7,
+        "location": "Kırkağaç (Manisa)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735808"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.09767,
+          40.867
+        ]
+      },
+      "properties": {
+        "id": "afad-735807",
+        "kind": "earthquake",
+        "title": "M2.1 — Çilimli (Düzce)",
+        "source": "AFAD",
+        "time": "2026-11-30T01:29:09.000Z",
+        "magnitude": 2.1,
+        "depthKm": 7.05,
+        "location": "Çilimli (Düzce)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735807"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          41.462,
+          40.04083
+        ]
+      },
+      "properties": {
+        "id": "afad-735804",
+        "kind": "earthquake",
+        "title": "M2.5 — Pasinler (Erzurum)",
+        "source": "AFAD",
+        "time": "2026-11-30T01:04:34.000Z",
+        "magnitude": 2.5,
+        "depthKm": 6.99,
+        "location": "Pasinler (Erzurum)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735804"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.8165,
+          39.2035
+        ]
+      },
+      "properties": {
+        "id": "afad-735803",
+        "kind": "earthquake",
+        "title": "M2.4 — Kırkağaç (Manisa)",
+        "source": "AFAD",
+        "time": "2026-11-30T00:13:10.000Z",
+        "magnitude": 2.4,
+        "depthKm": 7.01,
+        "location": "Kırkağaç (Manisa)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735803"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.33617,
+          38.643
+        ]
+      },
+      "properties": {
+        "id": "afad-735794",
+        "kind": "earthquake",
+        "title": "M2.0 — Genç (Bingöl)",
+        "source": "AFAD",
+        "time": "2026-11-29T21:34:21.000Z",
+        "magnitude": 2,
+        "depthKm": 9.57,
+        "location": "Genç (Bingöl)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735794"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          35.62367,
+          37.54367
+        ]
+      },
+      "properties": {
+        "id": "afad-735789",
+        "kind": "earthquake",
+        "title": "M2.7 — Kozan (Adana)",
+        "source": "AFAD",
+        "time": "2026-11-29T20:21:16.000Z",
+        "magnitude": 2.7,
+        "depthKm": 7.01,
+        "location": "Kozan (Adana)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735789"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.805,
+          39.20083
+        ]
+      },
+      "properties": {
+        "id": "afad-735787",
+        "kind": "earthquake",
+        "title": "M2.4 — Kırkağaç (Manisa)",
+        "source": "AFAD",
+        "time": "2026-11-29T19:42:36.000Z",
+        "magnitude": 2.4,
+        "depthKm": 6.97,
+        "location": "Kırkağaç (Manisa)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735787"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.05917,
+          38.72133
+        ]
+      },
+      "properties": {
+        "id": "afad-735782",
+        "kind": "earthquake",
+        "title": "M2.0 — Palu (Elazığ)",
+        "source": "AFAD",
+        "time": "2026-11-29T17:47:31.000Z",
+        "magnitude": 2,
+        "depthKm": 7.01,
+        "location": "Palu (Elazığ)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735782"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.87883,
+          37.13333
+        ]
+      },
+      "properties": {
+        "id": "afad-735783",
+        "kind": "earthquake",
+        "title": "M2.3 — Milas (Muğla)",
+        "source": "AFAD",
+        "time": "2026-11-29T17:42:51.000Z",
+        "magnitude": 2.3,
+        "depthKm": 7,
+        "location": "Milas (Muğla)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735783"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.15767,
+          39.43917
+        ]
+      },
+      "properties": {
+        "id": "afad-735780",
+        "kind": "earthquake",
+        "title": "M2.0 — Ege Denizi - [06.25 km] Ayvacık (Çanakkale)",
+        "source": "AFAD",
+        "time": "2026-11-29T16:55:58.000Z",
+        "magnitude": 2,
+        "depthKm": 6.2,
+        "location": "Ege Denizi - [06.25 km] Ayvacık (Çanakkale)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735780"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          35.6137,
+          37.0073
+        ]
+      },
+      "properties": {
+        "id": "emsc-20261129_0000202",
+        "kind": "earthquake",
+        "title": "M2.0 — CENTRAL TURKEY",
+        "source": "EMSC SeismicPortal",
+        "time": "2026-11-29T15:08:56.59Z",
+        "magnitude": 2,
+        "depthKm": -10.9,
+        "location": "CENTRAL TURKEY",
+        "url": "https://www.seismicportal.eu/eventdetails.html?unid=20261129_0000202"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          30.8865,
+          38.66217
+        ]
+      },
+      "properties": {
+        "id": "afad-735762",
+        "kind": "earthquake",
+        "title": "M2.3 — Çay (Afyonkarahisar)",
+        "source": "AFAD",
+        "time": "2026-11-29T12:09:41.000Z",
+        "magnitude": 2.3,
+        "depthKm": 13.23,
+        "location": "Çay (Afyonkarahisar)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735762"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.805,
+          39.91217
+        ]
+      },
+      "properties": {
+        "id": "afad-735758",
+        "kind": "earthquake",
+        "title": "M2.1 — Aşkale (Erzurum)",
+        "source": "AFAD",
+        "time": "2026-11-29T10:15:15.000Z",
+        "magnitude": 2.1,
+        "depthKm": 9.94,
+        "location": "Aşkale (Erzurum)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735758"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          36.64567,
+          38.066
+        ]
+      },
+      "properties": {
+        "id": "afad-735755",
+        "kind": "earthquake",
+        "title": "M2.0 — Göksun (Kahramanmaraş)",
+        "source": "AFAD",
+        "time": "2026-11-29T08:38:03.000Z",
+        "magnitude": 2,
+        "depthKm": 7.13,
+        "location": "Göksun (Kahramanmaraş)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735755"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          40.06817,
+          39.15617
+        ]
+      },
+      "properties": {
+        "id": "afad-735746",
+        "kind": "earthquake",
+        "title": "M2.2 — Yayladere (Bingöl)",
+        "source": "AFAD",
+        "time": "2026-11-29T07:13:49.000Z",
+        "magnitude": 2.2,
+        "depthKm": 4.82,
+        "location": "Yayladere (Bingöl)",
+        "url": "https://deprem.afad.gov.tr/event-detail/735746"
+      }
+    }
+  ]
+}

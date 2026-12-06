@@ -1,0 +1,189 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { LocationRiskPanel } from './components/LocationRiskPanel';
+import { MapView } from './components/MapView';
+import { Sidebar } from './components/Sidebar';
+import { SourcesModal } from './components/SourcesModal';
+import { findNearestProvince } from './data/turkeyProvinces';
+import { readCogPixelAt } from './lib/cogReader';
+import { loadStaticLiveFeeds, refreshEarthquakesLiveFromBrowser } from './lib/liveEvents';
+import { fetchOpenMeteoPlaceReport } from './lib/openMeteo';
+import {
+  CogReadResult,
+  LiveFeedsState,
+  PlaceOpenMeteoReport,
+  ProvinceRecord,
+  RiskLayerConfig,
+  SelectedLocation,
+} from './types/risk';
+
+const INITIAL_FEEDS: LiveFeedsState = {
+  earthquakes: { type: 'FeatureCollection', features: [] },
+  mgmWarnings: {
+    generatedAt: new Date().toISOString(),
+    source: 'MGM MeteoUYARI',
+    count: 0,
+    warnings: [],
+  },
+  dams: { type: 'FeatureCollection', features: [] },
+  airStations: { type: 'FeatureCollection', features: [] },
+  meta: {
+    generatedAt: new Date().toISOString(),
+    isSeedData: true,
+    counts: { earthquakes: 0, mgmWarnings: 0, dams: 0, airStations: 0 },
+    sources: [],
+  },
+};
+
+export default function App() {
+  const [liveFeeds, setLiveFeeds] = useState<LiveFeedsState>(INITIAL_FEEDS);
+  const [refreshingLive, setRefreshingLive] = useState(false);
+
+  const [showEarthquakes, setShowEarthquakes] = useState(true);
+  const [showFaults, setShowFaults] = useState(false);
+
+  const [activeLayer, setActiveLayer] = useState<RiskLayerConfig | null>(null);
+  const [layerOpacity, setLayerOpacity] = useState(0.75);
+
+  const [selectedLocation, setSelectedLocation] = useState<SelectedLocation | null>(null);
+  const [flyToTarget, setFlyToTarget] = useState<{
+    lon: number;
+    lat: number;
+    zoom?: number;
+    seq: number;
+  } | null>(null);
+
+  const [placeReport, setPlaceReport] = useState<PlaceOpenMeteoReport | null>(null);
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [cogResult, setCogResult] = useState<CogReadResult | null>(null);
+  const [vectorInspectResult, setVectorInspectResult] = useState<CogReadResult | null>(null);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    loadStaticLiveFeeds().then(setLiveFeeds);
+  }, []);
+
+  const handleRefreshLive = useCallback(async () => {
+    setRefreshingLive(true);
+    const liveEq = await refreshEarthquakesLiveFromBrowser();
+    if (liveEq) {
+      setLiveFeeds((prev) => ({
+        ...prev,
+        earthquakes: liveEq,
+        meta: {
+          ...prev.meta,
+          isSeedData: false,
+          generatedAt: new Date().toISOString(),
+          counts: { ...prev.meta.counts, earthquakes: liveEq.features.length },
+        },
+      }));
+    }
+    setRefreshingLive(false);
+  }, []);
+
+  const inspectLocation = useCallback(
+    (lat: number, lon: number, label?: string, province?: ProvinceRecord, zoom?: number) => {
+      const nearest = province ?? findNearestProvince(lat, lon);
+      const resolvedLabel = label ?? `${nearest.name} Çevresi`;
+      setSelectedLocation({ lat, lon, label: resolvedLabel, province: nearest });
+
+      if (zoom !== undefined) {
+        setFlyToTarget((prev) => ({ lon, lat, zoom, seq: (prev?.seq ?? 0) + 1 }));
+      }
+
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      setReportLoading(true);
+      setReportError(null);
+      fetchOpenMeteoPlaceReport(lat, lon, controller.signal)
+        .then((res) => {
+          setPlaceReport(res);
+          setReportLoading(false);
+        })
+        .catch((err) => {
+          if (err?.name === 'AbortError') return;
+          setReportError(err instanceof Error ? err.message : 'Bilinmeyen hata');
+          setReportLoading(false);
+        });
+
+      if (zoom !== undefined || !activeLayer?.geojsonUrl) {
+        setVectorInspectResult(null);
+      }
+
+      if (activeLayer?.cogUrl) {
+        readCogPixelAt(activeLayer, lon, lat).then(setCogResult);
+      } else {
+        setCogResult(null);
+      }
+    },
+    [activeLayer]
+  );
+
+  // Clear vector feature inspect when switching layers or closing panel
+  useEffect(() => {
+    setVectorInspectResult(null);
+  }, [activeLayer?.id]);
+
+  // Re-read active COG pixel if user switches layers while a location is open
+  useEffect(() => {
+    if (!selectedLocation || !activeLayer?.cogUrl) {
+      setCogResult(null);
+      return;
+    }
+    readCogPixelAt(activeLayer, selectedLocation.lon, selectedLocation.lat).then(setCogResult);
+  }, [activeLayer, selectedLocation]);
+
+  return (
+    <div className="relative h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
+      <MapView
+        liveFeeds={liveFeeds}
+        showEarthquakes={showEarthquakes}
+        showFaults={showFaults}
+        activeLayer={activeLayer}
+        layerOpacity={layerOpacity}
+        selectedLocation={selectedLocation}
+        flyToTarget={flyToTarget}
+        onSelectCoordinates={(lat, lon) => inspectLocation(lat, lon)}
+        onInspectOverlayFeature={setVectorInspectResult}
+      />
+
+      <Sidebar
+        liveFeeds={liveFeeds}
+        refreshingLive={refreshingLive}
+        onRefreshLive={handleRefreshLive}
+        showEarthquakes={showEarthquakes}
+        onToggleEarthquakes={() => setShowEarthquakes((v) => !v)}
+        showFaults={showFaults}
+        onToggleFaults={() => setShowFaults((v) => !v)}
+        activeLayer={activeLayer}
+        onSelectLayer={setActiveLayer}
+        layerOpacity={layerOpacity}
+        onChangeOpacity={setLayerOpacity}
+        onPickProvince={(p) => inspectLocation(p.lat, p.lon, `${p.name} (${p.region})`, p, 8.8)}
+        onPickCoordinate={(lat, lon, label) => inspectLocation(lat, lon, label, undefined, 9.2)}
+        onOpenSources={() => setSourcesOpen(true)}
+      />
+
+      {selectedLocation && (
+        <LocationRiskPanel
+          location={selectedLocation}
+          liveFeeds={liveFeeds}
+          report={placeReport}
+          loading={reportLoading}
+          error={reportError}
+          cogResult={cogResult ?? vectorInspectResult}
+          onClose={() => {
+            setSelectedLocation(null);
+            setVectorInspectResult(null);
+          }}
+        />
+      )}
+
+      <SourcesModal open={sourcesOpen} onClose={() => setSourcesOpen(false)} />
+    </div>
+  );
+}

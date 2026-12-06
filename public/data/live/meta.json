@@ -1,0 +1,18 @@
+{
+  "generatedAt": "2026-12-06T05:49:23.494Z",
+  "isSeedData": false,
+  "counts": {
+    "earthquakes": 161,
+    "mgmWarnings": 11,
+    "dams": 66,
+    "airStations": 324
+  },
+  "sources": [
+    "AFAD",
+    "Kandilli (KOERİ)",
+    "EMSC SeismicPortal",
+    "MGM MeteoUYARI",
+    "Baraj Doluluk (Belediye/DSİ)",
+    "ÇŞİDB Hava İzleme (SİM)"
+  ]
+}
