@@ -303,6 +303,7 @@ export type BuildingEra = '2018_sonrasi' | '2000_2018' | '1999_oncesi' | 'bilinm
 export type SiteSetting = 'kiyi_seridi' | 'dere_ova' | 'ic_yuksek';
 export type DependencyLevel = 'dusuk' | 'orta' | 'yuksek';
 export type AdaptiveCapacityLevel = 'guclu' | 'kismi' | 'yok';
+export type CurrencyCode = 'TRY' | 'EUR' | 'USD';
 
 export interface CompanyProfile {
   isCustomized: boolean;
@@ -316,6 +317,10 @@ export interface CompanyProfile {
   coolingDependency: DependencyLevel;
   hasHazmat: boolean;
   adaptiveCapacity: AdaptiveCapacityLevel;
+  currency: CurrencyCode;
+  assetValue: number | null;
+  annualRevenue: number | null;
+  annualEnergyWaterOpex: number | null;
 }
 
 export interface SectorWeights {
@@ -361,6 +366,48 @@ export interface TailoredRecommendation {
   action: string;
 }
 
+export type OpportunityCategory =
+  | 'Enerji Kaynağı'
+  | 'Kaynak Verimliliği'
+  | 'Ürün & Hizmetler'
+  | 'Yeşil Finansman & Sigorta'
+  | 'Konum Dayanıklılığı';
+
+export interface ClimateOpportunity {
+  id: string;
+  category: OpportunityCategory;
+  potential: 'Yüksek' | 'Orta';
+  title: string;
+  rationale: string;
+  financialValueDriver: string;
+}
+
+export interface FinancialHorizonRow {
+  horizonYears: HorizonYears;
+  targetYear: number;
+  annualEalMid: Record<ClimateScenarioId, number>;
+  cumulativeLow: Record<ClimateScenarioId, number>;
+  cumulativeMid: Record<ClimateScenarioId, number>;
+  cumulativeHigh: Record<ClimateScenarioId, number>;
+}
+
+export interface FinancialRiskSummary {
+  currency: CurrencyCode;
+  assetValue: number;
+  annualRevenue: number;
+  effectiveOpexBase: number;
+  opexSource: 'user' | 'sector-benchmark';
+  seismicEal: number;
+  fluvialFloodEal: number;
+  coastalEal50y: Record<ClimateScenarioId, number>;
+  chronicClimateWaterEal: Record<ClimateScenarioId, number>;
+  totalAnnualEalCurrent: Record<ClimateScenarioId, number>;
+  seismicPml475: number;
+  floodPml100: number;
+  estimatedAnnualOpportunitySavings: { min: number; max: number } | null;
+  horizons: FinancialHorizonRow[];
+}
+
 export interface CompanyRiskAssessment {
   profile: CompanyProfile;
   sectorLabel: string;
@@ -376,4 +423,6 @@ export interface CompanyRiskAssessment {
   elevationM: number | null;
   horizons: TailoredHorizonRow[];
   recommendations: TailoredRecommendation[];
+  opportunities: ClimateOpportunity[];
+  financialImpact: FinancialRiskSummary | null;
 }

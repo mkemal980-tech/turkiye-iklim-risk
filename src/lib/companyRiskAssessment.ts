@@ -1,11 +1,15 @@
 import {
   AdaptiveCapacityLevel,
   BuildingEra,
+  ClimateOpportunity,
   ClimateScenarioId,
   CoastalFloodEvaluation,
   CompanyProfile,
   CompanyRiskAssessment,
+  CurrencyCode,
   DependencyLevel,
+  FinancialHorizonRow,
+  FinancialRiskSummary,
   LongTermRiskProfile,
   RiskLevel,
   SectorId,
@@ -172,6 +176,10 @@ export const DEFAULT_COMPANY_PROFILE: CompanyProfile = {
   coolingDependency: 'orta',
   hasHazmat: false,
   adaptiveCapacity: 'kismi',
+  currency: 'TRY',
+  assetValue: null,
+  annualRevenue: null,
+  annualEnergyWaterOpex: null,
 };
 
 export function loadCompanyProfile(): CompanyProfile {
@@ -577,6 +585,405 @@ function buildTailoredRecommendations(
   return recs.sort((a, b) => order[a.priority] - order[b.priority]);
 }
 
+const BENCHMARK_OPEX_SHARE: Record<SectorId, number> = {
+  genel: 0.035,
+  turizm_otel: 0.07,
+  tekstil_boyahane: 0.06,
+  sanayi_osb: 0.05,
+  gida_tarim: 0.05,
+  lojistik_depo: 0.03,
+  enerji_altyapi: 0.06,
+  ticari_konut: 0.035,
+};
+
+function interpolateCurve(x: number, points: Array<[number, number]>): number {
+  if (x <= points[0][0]) return points[0][1];
+  if (x >= points[points.length - 1][0]) return points[points.length - 1][1];
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const [x0, y0] = points[i];
+    const [x1, y1] = points[i + 1];
+    if (x >= x0 && x <= x1) {
+      return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0);
+    }
+  }
+  return points[points.length - 1][1];
+}
+
+// EC JRC Huizinga et al. (2017) global flood depth-damage function (commercial/industrial blended)
+const HUIZINGA_DEPTH_DAMAGE: Array<[number, number]> = [
+  [0, 0],
+  [0.5, 0.22],
+  [1.0, 0.36],
+  [2.0, 0.56],
+  [3.0, 0.72],
+  [4.0, 0.84],
+  [6.0, 0.95],
+];
+
+function computeSeismicMdr(pga: number, era: BuildingEra): number {
+  if (pga < 0.05) return 0;
+  const eraFactor: Record<BuildingEra, number> = {
+    '2018_sonrasi': 0.6,
+    '2000_2018': 0.9,
+    '1999_oncesi': 1.45,
+    bilinmiyor: 1.05,
+  };
+  return Math.min(0.7, 0.45 * Math.pow((pga - 0.04) / 0.5, 1.65) * eraFactor[era]);
+}
+
+function computeFinancialImpact(
+  locationProfile: LongTermRiskProfile,
+  profile: CompanyProfile,
+  tailoredHorizons: TailoredHorizonRow[],
+  adaptiveMult: number
+): FinancialRiskSummary | null {
+  const tiv = Math.max(0, profile.assetValue ?? 0);
+  const rev = Math.max(0, profile.annualRevenue ?? 0);
+  if (tiv <= 0 && rev <= 0) return null;
+
+  const currency: CurrencyCode = profile.currency ?? 'TRY';
+  const sectorShare = BENCHMARK_OPEX_SHARE[profile.sector] ?? 0.035;
+  const userOpex = profile.annualEnergyWaterOpex ?? 0;
+  const opexSource: 'user' | 'sector-benchmark' = userOpex > 0 ? 'user' : 'sector-benchmark';
+  const effectiveOpexBase =
+    userOpex > 0 ? userOpex : rev > 0 ? Math.round(rev * sectorShare) : Math.round(tiv * 0.025);
+
+  // 1. Seismic EAL & 475y PML
+  const pga50 = locationProfile.seismic.pga50y ?? 0;
+  const pga475 = locationProfile.seismic.pga475y ?? 0;
+  const hazmatFactor = profile.hasHazmat ? 1.12 : 1.0;
+
+  const seismicEventLoss = (pga: number) => {
+    const mdr = computeSeismicMdr(pga, profile.buildingEra);
+    if (mdr <= 0) return 0;
+    const direct = tiv * mdr * hazmatFactor;
+    const downtimeDays = Math.min(180, Math.round(120 * mdr));
+    const bi = (rev / 365) * downtimeDays;
+    return (direct + bi) * adaptiveMult;
+  };
+
+  const loss50y = seismicEventLoss(pga50);
+  const loss475y = seismicEventLoss(pga475);
+  const seismicEal = Math.round(0.0179 * loss50y + 0.002103 * loss475y);
+  const seismicPml475 = Math.round(loss475y);
+
+  // 2. Riverine Flood EAL & 100y PML
+  const floodSusceptibility =
+    (profile.hasBasement ? 1.25 : 1.0) *
+    (profile.hasHazmat ? 1.12 : 1.0) *
+    (profile.sector === 'tekstil_boyahane' ||
+    profile.sector === 'lojistik_depo' ||
+    profile.sector === 'sanayi_osb'
+      ? 1.1
+      : 1.0);
+
+  const floodEventLoss = (depth: number) => {
+    if (depth < 0.05) return 0;
+    const baseRatio = interpolateCurve(depth, HUIZINGA_DEPTH_DAMAGE);
+    const dr = Math.min(0.95, baseRatio * floodSusceptibility);
+    const direct = tiv * dr;
+    const biDays = Math.min(90, Math.round(45 * dr));
+    const bi = (rev / 365) * biDays;
+    return (direct + bi) * adaptiveMult;
+  };
+
+  const f10 = floodEventLoss(locationProfile.flood.depth10y);
+  const f20 = floodEventLoss(locationProfile.flood.depth20y);
+  const f50 = floodEventLoss(locationProfile.flood.depth50y);
+  const f100 = floodEventLoss(locationProfile.flood.depth100y);
+  const fluvialFloodEal = Math.round(
+    0.05 * ((f10 + f20) / 2) +
+      0.03 * ((f20 + f50) / 2) +
+      0.01 * ((f50 + f100) / 2) +
+      0.01 * f100
+  );
+
+  // Coastal Storm-Surge + SLR EAL by horizon
+  const coastalEalAt = (tRow: TailoredHorizonRow, ssp: ClimateScenarioId): number => {
+    const cEval = tRow.coastal[ssp];
+    if (!cEval.applicable || cEval.status !== 'ok' || cEval.score === null || cEval.score < 25) {
+      return 0;
+    }
+    const elev = cEval.elevationM ?? 10;
+    let equivDepth = 0;
+    let annualSurgeProb = 0;
+    if (elev <= 1.5) {
+      equivDepth = 0.85 + cEval.slrM;
+      annualSurgeProb = Math.min(0.18, 0.04 + cEval.slrM * 0.22);
+    } else if (elev <= 3.0) {
+      equivDepth = 0.5 + cEval.slrM;
+      annualSurgeProb = Math.min(0.1, 0.02 + cEval.slrM * 0.14);
+    } else if (elev <= 6.0) {
+      equivDepth = 0.25 + cEval.slrM * 0.8;
+      annualSurgeProb = Math.min(0.05, 0.008 + cEval.slrM * 0.06);
+    }
+    if (equivDepth <= 0 || annualSurgeProb <= 0) return 0;
+    return Math.round(annualSurgeProb * floodEventLoss(equivDepth));
+  };
+
+  const h50CoastalRow = tailoredHorizons[tailoredHorizons.length - 1];
+  const coastal50EquivDepth =
+    h50CoastalRow?.coastal.ssp585.applicable &&
+    h50CoastalRow.coastal.ssp585.status === 'ok' &&
+    (h50CoastalRow.coastal.ssp585.score ?? 0) >= 25
+      ? (h50CoastalRow.coastal.ssp585.elevationM ?? 10) <= 1.5
+        ? 0.85 + h50CoastalRow.coastal.ssp585.slrM
+        : (h50CoastalRow.coastal.ssp585.elevationM ?? 10) <= 3.0
+          ? 0.5 + h50CoastalRow.coastal.ssp585.slrM
+          : 0.25 + h50CoastalRow.coastal.ssp585.slrM * 0.8
+      : 0;
+  const floodPml100 = Math.round(Math.max(f100, floodEventLoss(coastal50EquivDepth)));
+
+  // 3. Chronic Climate (Heat Cooling OPEX) + Water Stress OPEX/Curtailment
+  const coolElast: Record<DependencyLevel, number> = {
+    dusuk: 0.02,
+    orta: 0.045,
+    yuksek: 0.08,
+  };
+  const wsShare: Record<DependencyLevel, number> = {
+    dusuk: 0.15,
+    orta: 0.3,
+    yuksek: 0.55,
+  };
+
+  const chronicEalAt = (horizonIdx: number, ssp: ClimateScenarioId): number => {
+    const locRow = locationProfile.horizons[horizonIdx];
+    const warm = locRow?.warmingC[ssp] ?? 0;
+    const ws = locRow?.waterStressScore[ssp] ?? 0;
+    const coolingCost =
+      effectiveOpexBase * 0.45 * coolElast[profile.coolingDependency] * Math.max(0, warm - 1.0);
+    const wsExcess = Math.max(0, ws - 2.5) / 2.5;
+    const waterOpexCost = effectiveOpexBase * wsShare[profile.waterDependency] * 0.28 * wsExcess;
+    const waterCurtailment =
+      profile.waterDependency === 'yuksek' ? rev * 0.012 * wsExcess : 0;
+    return Math.round((coolingCost + waterOpexCost + waterCurtailment) * adaptiveMult);
+  };
+
+  // Build cumulative multi-horizon cashflow/loss matrix using trapezoidal integration over horizons [1, 5, 10, 20, 50]
+  const financialHorizons: FinancialHorizonRow[] = [];
+  let prevYear = 0;
+  let prevEal245 = 0;
+  let prevEal585 = 0;
+  let cumMid245 = 0;
+  let cumMid585 = 0;
+
+  for (let i = 0; i < tailoredHorizons.length; i += 1) {
+    const tRow = tailoredHorizons[i];
+    const T = tRow.horizonYears;
+    const ann245 =
+      seismicEal +
+      fluvialFloodEal +
+      coastalEalAt(tRow, 'ssp245') +
+      chronicEalAt(i, 'ssp245');
+    const ann585 =
+      seismicEal +
+      fluvialFloodEal +
+      coastalEalAt(tRow, 'ssp585') +
+      chronicEalAt(i, 'ssp585');
+
+    if (prevYear === 0) {
+      cumMid245 += ann245 * T;
+      cumMid585 += ann585 * T;
+    } else {
+      const dt = T - prevYear;
+      cumMid245 += ((prevEal245 + ann245) / 2) * dt;
+      cumMid585 += ((prevEal585 + ann585) / 2) * dt;
+    }
+    prevYear = T;
+    prevEal245 = ann245;
+    prevEal585 = ann585;
+
+    const mid245 = Math.round(cumMid245);
+    const mid585 = Math.round(cumMid585);
+    financialHorizons.push({
+      horizonYears: T,
+      targetYear: tRow.targetYear,
+      annualEalMid: { ssp245: ann245, ssp585: ann585 },
+      cumulativeLow: {
+        ssp245: Math.round(mid245 * 0.65),
+        ssp585: Math.round(mid585 * 0.65),
+      },
+      cumulativeMid: { ssp245: mid245, ssp585: mid585 },
+      cumulativeHigh: {
+        ssp245: Math.round(mid245 * 1.35),
+        ssp585: Math.round(mid585 * 1.35),
+      },
+    });
+  }
+
+  const h1Coastal245 = coastalEalAt(tailoredHorizons[0], 'ssp245');
+  const h1Coastal585 = coastalEalAt(tailoredHorizons[0], 'ssp585');
+  const h50Coastal245 = h50CoastalRow ? coastalEalAt(h50CoastalRow, 'ssp245') : 0;
+  const h50Coastal585 = h50CoastalRow ? coastalEalAt(h50CoastalRow, 'ssp585') : 0;
+  const h1Chronic245 = chronicEalAt(0, 'ssp245');
+  const h1Chronic585 = chronicEalAt(0, 'ssp585');
+
+  const totalCurrent245 = seismicEal + fluvialFloodEal + h1Coastal245 + h1Chronic245;
+  const totalCurrent585 = seismicEal + fluvialFloodEal + h1Coastal585 + h1Chronic585;
+
+  // Conservative annual adaptation / efficiency savings potential
+  const hasHighWater =
+    (locationProfile.waterBasin.baselineScore ?? 0) >= 2.5 || profile.waterDependency === 'yuksek';
+  const waterSaveMin = hasHighWater
+    ? effectiveOpexBase * (profile.waterDependency === 'yuksek' ? 0.14 : 0.06)
+    : 0;
+  const waterSaveMax = hasHighWater
+    ? effectiveOpexBase * (profile.waterDependency === 'yuksek' ? 0.24 : 0.12)
+    : 0;
+  const solarSaveMin = effectiveOpexBase * 0.08;
+  const solarSaveMax = effectiveOpexBase * 0.16;
+  const riskAvoidMin = totalCurrent585 * (profile.adaptiveCapacity === 'yok' ? 0.12 : 0.06);
+  const riskAvoidMax = totalCurrent585 * (profile.adaptiveCapacity === 'yok' ? 0.22 : 0.12);
+
+  return {
+    currency,
+    assetValue: tiv,
+    annualRevenue: rev,
+    effectiveOpexBase,
+    opexSource,
+    seismicEal,
+    fluvialFloodEal,
+    coastalEal50y: { ssp245: h50Coastal245, ssp585: h50Coastal585 },
+    chronicClimateWaterEal: { ssp245: h1Chronic245, ssp585: h1Chronic585 },
+    totalAnnualEalCurrent: { ssp245: totalCurrent245, ssp585: totalCurrent585 },
+    seismicPml475,
+    floodPml100,
+    estimatedAnnualOpportunitySavings: {
+      min: Math.round(waterSaveMin + solarSaveMin + riskAvoidMin),
+      max: Math.round(waterSaveMax + solarSaveMax + riskAvoidMax),
+    },
+    horizons: financialHorizons,
+  };
+}
+
+function buildClimateOpportunities(
+  locationProfile: LongTermRiskProfile,
+  profile: CompanyProfile,
+  tailoredHorizons: TailoredHorizonRow[]
+): ClimateOpportunity[] {
+  const opps: ClimateOpportunity[] = [];
+  const h20 = tailoredHorizons.find((h) => h.horizonYears === 20) ?? tailoredHorizons[tailoredHorizons.length - 1];
+  const loc20 =
+    locationProfile.horizons.find((h) => h.horizonYears === 20) ??
+    locationProfile.horizons[locationProfile.horizons.length - 1];
+  const warm20 = loc20?.warmingC.ssp585 ?? 0;
+  const wsBase = locationProfile.waterBasin.baselineScore ?? 0;
+  const ws20 = loc20?.waterStressScore.ssp585 ?? 0;
+
+  // 1. Enerji Kaynağı (Güneş / GES & Pik Soğutma)
+  if (warm20 >= 1.5 || profile.coolingDependency !== 'dusuk') {
+    opps.push({
+      id: 'opp_solar_cooling',
+      category: 'Enerji Kaynağı',
+      potential: warm20 >= 2.5 || profile.coolingDependency === 'yuksek' ? 'Yüksek' : 'Orta',
+      title: 'Çatı GES ve Pik Soğutma Yükü Optimizasyonu',
+      rationale: `20 yıllık dönemde yaz sıcaklığı +${warm20.toFixed(1)} °C artarken soğutma ihtiyacı doğrudan güneş ışınımı saatleriyle örtüşmektedir.`,
+      financialValueDriver:
+        'Öz tüketim çatı GES + yüksek verimli chiller dönüşümü ile pik yaz elektrik giderlerinde %15–30 tasarruf ve Kapsam 2 emisyon azaltımı.',
+    });
+  }
+
+  // 2. Kaynak Verimliliği (Su Geri Kazanımı)
+  if (wsBase >= 2.0 || ws20 >= 2.5 || profile.waterDependency === 'yuksek') {
+    opps.push({
+      id: 'opp_water_circularity',
+      category: 'Kaynak Verimliliği',
+      potential: profile.waterDependency === 'yuksek' || ws20 >= 3.5 ? 'Yüksek' : 'Orta',
+      title:
+        profile.sector === 'tekstil_boyahane'
+          ? 'Kapalı Devre Proses Suyu (RO) Geri Kazanımı'
+          : 'Gri Su / Yağmur Suyu Hasadı ve Su Verimliliği',
+      rationale: `Havza su stresi mevcut ${wsBase.toFixed(1)}/5 seviyesinden 20 yılda ${ws20.toFixed(1)}/5 düzeyine yükselmektedir.`,
+      financialValueDriver:
+        'OSB/belediye su tarife artışlarına karşı maliyet koruması, kuraklık döneminde kesintisiz üretim ve yeşil tesis sertifikası avantajı.',
+    });
+  }
+
+  // 3. Ürün & Hizmetler / Pazar (Sektöre Özel)
+  if (profile.sector === 'turizm_otel') {
+    opps.push({
+      id: 'opp_tourism_shoulder_season',
+      category: 'Ürün & Hizmetler',
+      potential: 'Yüksek',
+      title: 'Omuz Sezon (İlkbahar–Sonbahar) Turizm Gelirini Genişletme',
+      rationale: `Akdeniz/Ege sıcaklık projeksiyonları (+${warm20.toFixed(1)} °C) Nisan–Mayıs ve Ekim–Kasım aylarında konforlu turizm penceresini uzatmaktadır.`,
+      financialValueDriver:
+        'Düşük sezon doluluk oranlarında artış, yıl geneline yayılan gelir ve yaz pik sıcak dönem gelir riskinin çeşitlendirilmesi.',
+    });
+  } else if (
+    profile.sector === 'tekstil_boyahane' ||
+    profile.sector === 'sanayi_osb' ||
+    profile.sector === 'gida_tarim'
+  ) {
+    opps.push({
+      id: 'opp_green_export_cbam',
+      category: 'Ürün & Hizmetler',
+      potential: 'Yüksek',
+      title: 'AB Yeşil Tedarik (CSRD / CBAM) ve Düşük Su-Karbon Ayak İzi Pazar Payı',
+      rationale:
+        'Avrupa ve küresel markalar tedarikçilerinden fiziksel iklim riski + su/karbon verimliliği kanıtı talep etmektedir.',
+      financialValueDriver:
+        'Düşük kaynak ayak izli üretimle ihracat ihalelerinde öncelikli tedarikçi statüsü ve fiyat primi.',
+    });
+  } else {
+    opps.push({
+      id: 'opp_resilient_service_continuity',
+      category: 'Ürün & Hizmetler',
+      potential: 'Orta',
+      title: 'İklim Dayanıklı Hizmet ve Tedarik Sürekliliği Farklılaşması',
+      rationale:
+        'Sektörel rakiplerin aşırı hava olaylarından etkilendiği dönemlerde kesintisiz operasyon kapasitesi pazar payı kazandırır.',
+      financialValueDriver:
+        'Kritik müşteri sözleşmelerinde SLA/tedarik güvenliği primi ve müşteri elde tutma oranında artış.',
+    });
+  }
+
+  // 4. Yeşil Finansman & Sigorta
+  opps.push({
+    id: 'opp_green_finance_insurance',
+    category: 'Yeşil Finansman & Sigorta',
+    potential: profile.adaptiveCapacity === 'guclu' ? 'Yüksek' : 'Orta',
+    title: 'TSRS S2 Uyumlu Yeşil Kredi ve Prim Optimizasyonu',
+    rationale:
+      'ISO 14091 ve TSRS S2 formatında belgelenmiş konum tehlikesi ve uyum planı bankalar ve reasürans kuruluşlarınca risk azaltıcı kanıt sayılır.',
+    financialValueDriver:
+      'Sürdürülebilirlik bağlantılı kredilerde (SLL) faiz marjı indirimi ve mühendislik iyileştirmeleri sonrası sigorta muafiyet/prim avantajı.',
+  });
+
+  // 5. Konum Dayanıklılığı (Resilience)
+  const floodLow = locationProfile.flood.triggerReturnPeriod === null;
+  const lowCoastal =
+    !h20?.coastal.ssp585.applicable ||
+    (h20.coastal.ssp585.score !== null && h20.coastal.ssp585.score < 25);
+  const subsLow = (locationProfile.subsidenceAnnualCm ?? 0) < 0.3;
+
+  if (floodLow && lowCoastal && subsLow) {
+    opps.push({
+      id: 'opp_location_resilience_hub',
+      category: 'Konum Dayanıklılığı',
+      potential: 'Yüksek',
+      title: 'Taşkın & Çökme Açısından Güvenli Bölgesel Yatırım Avantajı',
+      rationale:
+        'Seçilen koordinat 10–100 yıllık EC JRC taşkın zonu ve yüksek zemin çökmesi alanlarının dışında kalmaktadır.',
+      financialValueDriver:
+        'Bölgesel genişleme, veri merkezi/yedek stok veya kritik ekipman konumlandırma için düşük fiziksel CAPEX riski.',
+    });
+  } else {
+    opps.push({
+      id: 'opp_adaptation_capex_roi',
+      category: 'Konum Dayanıklılığı',
+      potential: 'Orta',
+      title: 'Hedefli Uyum Yatırımıyla Yüksek Varlık Koruma Kaldıracı',
+      rationale:
+        'Konumdaki baskın tehlike net olarak ayrıştırıldığı için bütçe yalnızca en kritik (sel/kıyı/sismik) zafiyetlere odaklanabilir.',
+      financialValueDriver:
+        'Tekil afet kaynaklı beklenmedik duruş (BI) kayıplarının erken teknik yatırımla anlamlı biçimde düşürülmesi.',
+    });
+  }
+
+  return opps;
+}
+
 export function assessCompanyRisk(
   locationProfile: LongTermRiskProfile,
   profile: CompanyProfile,
@@ -723,6 +1130,13 @@ export function assessCompanyRisk(
     horizons,
     elevationM
   );
+  const opportunities = buildClimateOpportunities(locationProfile, profile, horizons);
+  const financialImpact = computeFinancialImpact(
+    locationProfile,
+    profile,
+    horizons,
+    multipliers.adaptive
+  );
 
   return {
     profile,
@@ -732,5 +1146,31 @@ export function assessCompanyRisk(
     elevationM,
     horizons,
     recommendations,
+    opportunities,
+    financialImpact,
   };
+}
+
+const CURRENCY_SYMBOLS: Record<CurrencyCode, string> = {
+  TRY: '₺',
+  EUR: '€',
+  USD: '$',
+};
+
+export function formatMoney(amount: number, currency: CurrencyCode, compact = false): string {
+  const sym = CURRENCY_SYMBOLS[currency] ?? '₺';
+  const abs = Math.abs(amount);
+  const sign = amount < 0 ? '-' : '';
+  if (compact) {
+    if (abs >= 1_000_000_000) {
+      return `${sign}${sym}${(abs / 1_000_000_000).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} Mr`;
+    }
+    if (abs >= 1_000_000) {
+      return `${sign}${sym}${(abs / 1_000_000).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} Mn`;
+    }
+    if (abs >= 10_000) {
+      return `${sign}${sym}${Math.round(abs / 1_000).toLocaleString('tr-TR')} Bin`;
+    }
+  }
+  return `${sign}${sym}${Math.round(abs).toLocaleString('tr-TR')}`;
 }

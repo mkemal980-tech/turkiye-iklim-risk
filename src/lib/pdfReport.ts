@@ -5,6 +5,7 @@ import {
   ADAPTIVE_LABELS,
   BUILDING_ERA_LABELS,
   DEPENDENCY_LABELS,
+  formatMoney,
   SITE_SETTING_LABELS,
 } from './companyRiskAssessment';
 import { describeWeatherCode } from './openMeteo';
@@ -186,7 +187,7 @@ export async function exportLocationRiskPdf({
   doc.setFont('Roboto', 'bold');
   doc.setFontSize(15);
   doc.setTextColor(255, 255, 255);
-  doc.text('TÜRKİYE İKLİM VE AFET RİSK RAPORU', 14, 13);
+  doc.text('TÜRKİYE İKLİM VE AFET RİSK & FIRSAT RAPORU', 14, 13);
 
   doc.setFont('Roboto', 'normal');
   doc.setFontSize(9.5);
@@ -596,6 +597,194 @@ export async function exportLocationRiskPdf({
           const val = String(hookData.cell.raw ?? '');
           hookData.cell.styles.textColor =
             val === 'Kritik' ? [185, 28, 28] : val === 'Yüksek' ? [194, 65, 12] : [4, 120, 87];
+        }
+      },
+    });
+    y = lastTableY(doc, y + 36) + 8;
+  }
+
+  // TSRS S2 Finansal Etki Analizi (Beklenen Kayıp — EAL & PML)
+  if (companyAssessment?.financialImpact) {
+    const fin = companyAssessment.financialImpact;
+    const c = fin.currency;
+    y = drawSectionHeading(
+      doc,
+      `${sectionNo++}. TSRS S2 Finansal Etki Analizi (Beklenen Kayıp — EAL & PML)`,
+      y
+    );
+
+    const finSummaryRows: Array<[string, string]> = [
+      [
+        'Girilen Finansal Maruziyet',
+        `Varlık (TIV): ${formatMoney(fin.assetValue, c)}  |  Yıllık Ciro: ${formatMoney(
+          fin.annualRevenue,
+          c
+        )}`,
+      ],
+      [
+        'Enerji & Su OPEX Bazı',
+        `${formatMoney(fin.effectiveOpexBase, c)} / yıl (${
+          fin.opexSource === 'user' ? 'Kullanıcı beyanı' : 'Sektörel referans tahmini'
+        })`,
+      ],
+      [
+        'Deprem Beklenen Yıllık Kayıp',
+        `${formatMoney(fin.seismicEal, c)} / yıl  |  475y Deprem Şoku (PML): ${formatMoney(
+          fin.seismicPml475,
+          c
+        )}`,
+      ],
+      [
+        'Nehir & Kıyı Taşkını EAL',
+        `Nehir EAL: ${formatMoney(fin.fluvialFloodEal, c)}/yıl  |  50y Kıyı EAL: ${formatMoney(
+          fin.coastalEal50y[scenario],
+          c
+        )}/yıl  |  100y PML: ${formatMoney(fin.floodPml100, c)}`,
+      ],
+      [
+        'Kronik İklim & Su OPEX Artışı (1y)',
+        `${formatMoney(fin.chronicClimateWaterEal.ssp245, c)} (SSP2-4.5)  /  ${formatMoney(
+          fin.chronicClimateWaterEal.ssp585,
+          c
+        )} (SSP5-8.5)`,
+      ],
+      [
+        'Toplam Yıllık Beklenen Kayıp (EAL)',
+        `${formatMoney(fin.totalAnnualEalCurrent.ssp245, c)}/yıl (SSP2-4.5)  |  ${formatMoney(
+          fin.totalAnnualEalCurrent.ssp585,
+          c
+        )}/yıl (SSP5-8.5)`,
+      ],
+    ];
+
+    if (fin.estimatedAnnualOpportunitySavings) {
+      finSummaryRows.push([
+        'Yıllık Fırsat / Uyum Tasarruf Bandı',
+        `${formatMoney(fin.estimatedAnnualOpportunitySavings.min, c)} – ${formatMoney(
+          fin.estimatedAnnualOpportunitySavings.max,
+          c
+        )} / yıl`,
+      ]);
+    }
+
+    autoTable(doc, {
+      startY: y,
+      margin: { left: 14, right: 14 },
+      theme: 'grid',
+      styles: {
+        font: 'Roboto',
+        fontSize: 8.0,
+        cellPadding: 2.3,
+        textColor: [30, 41, 59],
+        lineColor: [226, 232, 240],
+      },
+      columnStyles: {
+        0: { fontStyle: 'bold', fillColor: [248, 250, 252], cellWidth: 62 },
+        1: { cellWidth: 120 },
+      },
+      body: finSummaryRows,
+    });
+
+    y = lastTableY(doc, y + 36) + 5;
+    y = ensureSpace(doc, y, 48);
+
+    autoTable(doc, {
+      startY: y,
+      margin: { left: 14, right: 14 },
+      theme: 'striped',
+      styles: {
+        font: 'Roboto',
+        fontSize: 7.5,
+        cellPadding: 2.1,
+        textColor: [30, 41, 59],
+      },
+      headStyles: {
+        font: 'Roboto',
+        fontStyle: 'bold',
+        fillColor: [15, 23, 42],
+        textColor: [255, 255, 255],
+      },
+      head: [
+        [
+          'Ufuk',
+          'Yıllık EAL\n(SSP2-4.5)',
+          'Kümülatif Orta\n(SSP2-4.5)',
+          'Belirsizlik Bandı\n(SSP2-4.5 ±%35)',
+          'Yıllık EAL\n(SSP5-8.5)',
+          'Kümülatif Orta\n(SSP5-8.5)',
+          'Belirsizlik Bandı\n(SSP5-8.5 ±%35)',
+        ],
+      ],
+      body: fin.horizons.map((h) => [
+        `${h.horizonYears} Yıl\n(${h.targetYear})`,
+        formatMoney(h.annualEalMid.ssp245, c, true),
+        formatMoney(h.cumulativeMid.ssp245, c, true),
+        `${formatMoney(h.cumulativeLow.ssp245, c, true)} – ${formatMoney(h.cumulativeHigh.ssp245, c, true)}`,
+        formatMoney(h.annualEalMid.ssp585, c, true),
+        formatMoney(h.cumulativeMid.ssp585, c, true),
+        `${formatMoney(h.cumulativeLow.ssp585, c, true)} – ${formatMoney(h.cumulativeHigh.ssp585, c, true)}`,
+      ]),
+    });
+
+    y = lastTableY(doc, y + 40) + 3;
+    y = ensureSpace(doc, y, 14);
+    doc.setFont('Roboto', 'normal');
+    doc.setFontSize(7.3);
+    doc.setTextColor(100, 116, 139);
+    doc.text(
+      'Finansal Metodoloji: Taşkın hasarı EC JRC Huizinga (2017) derinlik-hasar eğrilerine, deprem ESHM20 50y/475y hasar oranlarına dayanır; kümülatif tutarlar indirgenmemiş',
+      14,
+      y + 3
+    );
+    doc.text(
+      '(undiscounted) TSRS S2 ön tarama projeksiyonudur. Kesin aktüerya/sigorta fiyatlaması için parsel bazlı mühendislik ekspertizi gereklidir.',
+      14,
+      y + 7
+    );
+    y += 14;
+  }
+
+  // Konum ve Sektöre Özel İklim Fırsatları (TSRS S2 / TCFD)
+  if (companyAssessment && companyAssessment.opportunities.length > 0) {
+    y = drawSectionHeading(
+      doc,
+      `${sectionNo++}. Konum ve Sektöre Özel İklim Fırsatları (TSRS S2 / TCFD)`,
+      y
+    );
+
+    autoTable(doc, {
+      startY: y,
+      margin: { left: 14, right: 14 },
+      theme: 'striped',
+      styles: {
+        font: 'Roboto',
+        fontSize: 7.7,
+        cellPadding: 2.3,
+        textColor: [30, 41, 59],
+      },
+      headStyles: {
+        font: 'Roboto',
+        fontStyle: 'bold',
+        fillColor: [15, 23, 42],
+        textColor: [255, 255, 255],
+      },
+      columnStyles: {
+        0: { cellWidth: 28, fontStyle: 'bold' },
+        1: { cellWidth: 16, fontStyle: 'bold' },
+        2: { cellWidth: 40, fontStyle: 'bold' },
+        3: { cellWidth: 98 },
+      },
+      head: [['Kategori', 'Potansiyel', 'Fırsat Başlığı', 'Veri Gerekçesi & Finansal Katkı']],
+      body: companyAssessment.opportunities.map((o) => [
+        o.category,
+        o.potential,
+        o.title,
+        `${o.rationale} ${o.financialValueDriver}`,
+      ]),
+      didParseCell: (hookData) => {
+        if (hookData.section === 'body' && hookData.column.index === 1) {
+          const val = String(hookData.cell.raw ?? '');
+          hookData.cell.styles.textColor = val === 'Yüksek' ? [4, 120, 87] : [14, 116, 144];
         }
       },
     });

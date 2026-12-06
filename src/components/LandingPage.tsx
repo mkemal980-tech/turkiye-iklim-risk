@@ -54,17 +54,17 @@ const FEATURE_CARDS = [
   },
   {
     icon: MapPin,
-    title: 'Şirket Profili & 1–50 Yıllık Analiz',
+    title: 'Şirket Profili & Risk-Fırsat (1–50 Yıl)',
     accent: 'text-amber-400 border-amber-500/30 bg-amber-500/10',
     description:
-      'Sektörünüzü (kıyı oteli, tekstil/boyahane, sanayi, gıda, lojistik vb.), yapı dönemini ve su/soğutma hassasiyetini girin; ham tehlike ile tesise özel risk (kıyı SLR dahil) 1–50 yıl için ayrı hesaplansın.',
+      'Sektörünüzü, yapı dönemini ve su/soğutma hassasiyetini girin; ham tehlike, kıyı SLR dahil tesise özel risk, finansal EAL/PML kayıp bandı ve TSRS S2 fırsatları hesaplansın.',
   },
   {
     icon: FileText,
-    title: 'ISO 14091 / TSRS S2 PDF Raporu',
+    title: 'TSRS S2 Risk & Fırsat PDF Raporu',
     accent: 'text-rose-400 border-rose-500/30 bg-rose-500/10',
     description:
-      'Tıkladığınız koordinat ve şirket profiliniz için ham tehlike vs. kurumsal risk matrisini, kıyı/taşkın analizini ve mühendislik uyum aksiyonlarını içeren Türkçe PDF raporu indirin.',
+      'Seçilen konum ve şirket profiliniz için 1–50 yıllık risk matrisi, finansal EAL/PML analizi, iklim fırsatları ve mühendislik uyum aksiyonlarını içeren Türkçe PDF raporu indirin.',
   },
 ];
 

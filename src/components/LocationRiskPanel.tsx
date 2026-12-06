@@ -4,6 +4,7 @@ import {
   Building2,
   CalendarClock,
   CloudRain,
+  Coins,
   Droplets,
   ExternalLink,
   FileDown,
@@ -11,6 +12,7 @@ import {
   MapPin,
   Mountain,
   SlidersHorizontal,
+  TrendingUp,
   Waves,
   Wind,
   X,
@@ -18,6 +20,7 @@ import {
 import { getPortalsForProvince } from '../data/turkeyIrapProfiles';
 import {
   assessCompanyRisk,
+  formatMoney,
   SECTOR_PROFILES,
   SITE_SETTING_LABELS,
 } from '../lib/companyRiskAssessment';
@@ -649,6 +652,109 @@ export function LocationRiskPanel({
                   </ul>
                   <div className="mt-1.5 text-[9px] text-emerald-200/80">
                     Tam kırılganlık analizi ve tüm öneriler PDF raporuna dahil edilir.
+                  </div>
+                </div>
+              )}
+
+              {/* Financial Impact Summary (EAL / PML / Uncertainty Band) */}
+              {companyAssessment && (
+                <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 p-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                      <Coins className="h-3.5 w-3.5" />
+                      <span>TSRS S2 Finansal Etki (EAL / PML)</span>
+                    </div>
+                  </div>
+                  {companyAssessment.financialImpact ? (
+                    (() => {
+                      const fin = companyAssessment.financialImpact;
+                      const hRow =
+                        fin.horizons.find((h) => h.horizonYears === selectedHorizon) ??
+                        fin.horizons[3];
+                      const c = fin.currency;
+                      return (
+                        <div className="mt-2 space-y-1.5 text-[10px]">
+                          <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-slate-950/70 p-2">
+                            <div>
+                              <div className="text-[9px] text-slate-400">
+                                Yıllık Beklenen Kayıp (EAL)
+                              </div>
+                              <div className="font-bold text-white">
+                                {formatMoney(fin.totalAnnualEalCurrent[scenario], c, true)} / yıl
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-[9px] text-slate-400">
+                                {hRow.horizonYears}y Kümülatif (±%35)
+                              </div>
+                              <div className="font-bold text-amber-200">
+                                {formatMoney(hRow.cumulativeLow[scenario], c, true)} –{' '}
+                                {formatMoney(hRow.cumulativeHigh[scenario], c, true)}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap justify-between gap-1 text-[9.5px] text-slate-300">
+                            <span>
+                              475y Deprem Şoku:{' '}
+                              <strong className="text-white">
+                                {formatMoney(fin.seismicPml475, c, true)}
+                              </strong>
+                            </span>
+                            <span>
+                              100y Taşkın Şoku:{' '}
+                              <strong className="text-white">
+                                {formatMoney(fin.floodPml100, c, true)}
+                              </strong>
+                            </span>
+                          </div>
+                          {fin.estimatedAnnualOpportunitySavings && (
+                            <div className="text-[9.5px] text-emerald-300">
+                              Fırsat / Uyum Tasarruf Potansiyeli:{' '}
+                              <strong>
+                                {formatMoney(fin.estimatedAnnualOpportunitySavings.min, c, true)} –{' '}
+                                {formatMoney(fin.estimatedAnnualOpportunitySavings.max, c, true)} / yıl
+                              </strong>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()
+                  ) : (
+                    <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-slate-300">
+                      <span>
+                        Finansal Risk & Kayıp Hesabı (EAL / PML) için Varlık ve Ciro girin.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={onOpenCompanyProfile}
+                        className="shrink-0 rounded-md border border-amber-400/50 bg-amber-500/20 px-2 py-1 text-[9.5px] font-semibold text-amber-200 hover:bg-amber-500/30"
+                      >
+                        Finansal Veri Gir
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Climate Opportunities (TSRS S2 / TCFD) */}
+              {companyAssessment && companyAssessment.opportunities.length > 0 && (
+                <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 p-2.5">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-sky-300">
+                    <TrendingUp className="h-3.5 w-3.5" />
+                    <span>İklim Fırsatları ({companyAssessment.opportunities.length} Eksen)</span>
+                  </div>
+                  <ul className="mt-1.5 space-y-1.5 text-[10px] text-slate-200">
+                    {companyAssessment.opportunities.slice(0, 3).map((opp) => (
+                      <li key={opp.id} className="leading-snug">
+                        <strong className="text-white">
+                          [{opp.category}] {opp.title}:
+                        </strong>{' '}
+                        <span className="text-slate-300">{opp.financialValueDriver}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-1.5 text-[9px] text-sky-200/80">
+                    Tüm TSRS S2 fırsat analizi detayları PDF raporuna eklenir.
                   </div>
                 </div>
               )}

@@ -12,6 +12,7 @@ import {
   AdaptiveCapacityLevel,
   BuildingEra,
   CompanyProfile,
+  CurrencyCode,
   DependencyLevel,
   SectorId,
   SiteSetting,
@@ -60,8 +61,21 @@ export function CompanyProfileModal({
     onClose();
   };
 
+  const parseOptionalNumber = (raw: string): number | null => {
+    const cleaned = raw.replace(/\s+/g, '').replace(',', '.');
+    if (!cleaned) return null;
+    const n = Number(cleaned);
+    return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+  };
+
   const handleApply = () => {
+    const hasFinancials =
+      (draft.assetValue ?? 0) > 0 ||
+      (draft.annualRevenue ?? 0) > 0 ||
+      (draft.annualEnergyWaterOpex ?? 0) > 0;
+
     const hasCustomDetails =
+      hasFinancials ||
       draft.sector !== 'genel' ||
       draft.companyName.trim().length > 0 ||
       draft.facilityName.trim().length > 0 ||
@@ -316,6 +330,97 @@ export function CompanyProfileModal({
                 ))}
               </select>
             </div>
+          </div>
+
+          {/* Financial Exposure (Optional TSRS S2) */}
+          <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/50 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+                3. Finansal Maruziyet Bilgileri (Opsiyonel — EAL / PML Hesabı)
+              </span>
+              <select
+                value={draft.currency}
+                onChange={(e) =>
+                  setDraft((p) => ({ ...p, currency: e.target.value as CurrencyCode }))
+                }
+                aria-label="Para Birimi"
+                className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-semibold text-white outline-none focus:border-sky-500"
+              >
+                <option value="TRY">TRY (₺)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="USD">USD ($)</option>
+              </select>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <label className="block text-[11px] font-medium text-slate-300">
+                  Toplam Varlık / TIV
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={draft.assetValue ?? ''}
+                  onChange={(e) =>
+                    setDraft((p) => ({ ...p, assetValue: parseOptionalNumber(e.target.value) }))
+                  }
+                  placeholder="Ör. 100000000"
+                  className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-sky-500"
+                />
+                <span className="mt-0.5 block text-[9.5px] text-slate-500">
+                  Bina + makine + stok değeri
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-slate-300">
+                  Yıllık Ciro / Gelir
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={draft.annualRevenue ?? ''}
+                  onChange={(e) =>
+                    setDraft((p) => ({ ...p, annualRevenue: parseOptionalNumber(e.target.value) }))
+                  }
+                  placeholder="Ör. 80000000"
+                  className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-sky-500"
+                />
+                <span className="mt-0.5 block text-[9.5px] text-slate-500">
+                  İş durması (BI) kaybı için
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-slate-300">
+                  Yıllık Enerji & Su Gideri
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={draft.annualEnergyWaterOpex ?? ''}
+                  onChange={(e) =>
+                    setDraft((p) => ({
+                      ...p,
+                      annualEnergyWaterOpex: parseOptionalNumber(e.target.value),
+                    }))
+                  }
+                  placeholder="Opsiyonel"
+                  className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-sky-500"
+                />
+                <span className="mt-0.5 block text-[9.5px] text-slate-500">
+                  Boşsa sektör ortalaması alınır
+                </span>
+              </div>
+            </div>
+
+            <p className="text-[10px] leading-relaxed text-slate-400">
+              Finansal veriler yalnızca kendi tarayıcınızda hesaplama ve PDF raporu için kullanılır;
+              sunucuya gönderilmez.
+            </p>
           </div>
 
           <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-[11px] leading-relaxed text-sky-200">
