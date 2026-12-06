@@ -1,7 +1,69 @@
 @import "tailwindcss";
+@import "@fontsource/outfit/400.css";
+@import "@fontsource/outfit/500.css";
+@import "@fontsource/outfit/600.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
 
+/*
+ * Rigore tasarım seti (rigore.app): Outfit + JetBrains Mono, lacivert zemin, açık mavi vurgu,
+ * #F4F6FC açık sayfa zemini. Tanıtım sayfası rg-* adlarını kullanır; harita ekranındaki
+ * slate ve sky tonları aynı paletin koyu (lacivert) karşılıklarına eşlenir, böylece
+ * bileşenlere dokunmadan iki ekran aynı görünür.
+ */
 @theme {
-  --font-landing: "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-rg-ink: #0e1521;
+  --color-rg-night: #0b1222;
+  --color-rg-navy: #183079;
+  --color-rg-blue: #2f52b4;
+  --color-rg-mid: #5a78cf;
+  --color-rg-light: #8ea6e6;
+  --color-rg-pale: #c0d1f6;
+  --color-rg-line: #dce3f5;
+  --color-rg-line-2: #e3e8f4;
+  --color-rg-page: #f4f6fc;
+  --color-rg-surface-2: #f8f9fd;
+  --color-rg-tint: #e6ecfb;
+  --color-rg-tint-2: #eef1f9;
+  --color-rg-text-2: #4e5b78;
+  --color-rg-text-3: #5e6b86;
+  --color-rg-text-4: #8a97b0;
+  --color-rg-muted: #b9c4dd;
+  --color-rg-sand: #f0d9b0;
+  --color-rg-sand-bg: #fbf1df;
+  --color-rg-amber: #9a5b00;
+
+  --color-slate-50: #f8f9fd;
+  --color-slate-100: #f4f6fc;
+  --color-slate-200: #dce3f5;
+  --color-slate-300: #b9c4dd;
+  --color-slate-400: #8a97b0;
+  --color-slate-500: #67748f;
+  --color-slate-600: #4e5b78;
+  --color-slate-700: #33446e;
+  --color-slate-800: #1f2c4c;
+  --color-slate-900: #111c38;
+  --color-slate-950: #0b1222;
+
+  --color-sky-50: #f4f6fc;
+  --color-sky-100: #e6ecfb;
+  --color-sky-200: #dce3f5;
+  --color-sky-300: #c0d1f6;
+  --color-sky-400: #a9bdf0;
+  --color-sky-500: #8ea6e6;
+  --color-sky-600: #5a78cf;
+  --color-sky-700: #2f52b4;
+  --color-sky-800: #183079;
+  --color-sky-900: #142763;
+  --color-sky-950: #0e1c46;
+
+  --color-cyan-100: #e6ecfb;
+  --color-cyan-200: #dce3f5;
+  --color-cyan-300: #c0d1f6;
+  --color-cyan-500: #8ea6e6;
 }
 
 html,
@@ -9,12 +71,11 @@ body {
   width: 100%;
   margin: 0;
   padding: 0;
-  background-color: #020617;
+  background-color: #f4f6fc;
 }
 
 html {
-  /* Yapışkan başlığın altında kalmasın diye bölüm bağlantılarında boşluk */
-  scroll-padding-top: 5.5rem;
+  scroll-padding-top: 1.5rem;
 }
 
 #root {
@@ -30,6 +91,7 @@ html.map-mode body,
 html.map-mode #root {
   height: 100%;
   overflow: hidden;
+  background-color: #0b1222;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -38,10 +100,38 @@ html.map-mode #root {
   }
 }
 
+/* Rigore kahraman alanının ışığı: lacivert zemin üzerinde mavi parıltılar */
+.rg-hero {
+  background:
+    radial-gradient(55% 70% at 88% 0%, rgba(90, 120, 207, 0.55) 0%, rgba(90, 120, 207, 0) 70%),
+    radial-gradient(45% 60% at 8% 8%, rgba(47, 82, 180, 0.42) 0%, rgba(47, 82, 180, 0) 70%),
+    radial-gradient(40% 45% at 55% 105%, rgba(192, 209, 246, 0.2) 0%, rgba(192, 209, 246, 0) 70%),
+    #0b1222;
+}
+
+.rg-closing {
+  background:
+    radial-gradient(50% 60% at 18% 0%, rgba(90, 120, 207, 0.45) 0%, rgba(90, 120, 207, 0) 70%),
+    radial-gradient(45% 55% at 100% 40%, rgba(47, 82, 180, 0.32) 0%, rgba(47, 82, 180, 0) 70%),
+    #0b1222;
+}
+
+.rg-glass {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+/* Rigore'nin "Neden Rigore" kartlarındaki lacivert dalga vurgusu (WebGL'siz hali) */
+.rg-wave {
+  background: linear-gradient(180deg, #c0d1f6 0%, #5a78cf 34%, #183079 62%, #0e1521 100%);
+}
+
 @keyframes quake-ping {
   0% {
     transform: scale(1);
-    opacity: 0.7;
+    opacity: 0.8;
   }
   100% {
     transform: scale(3.2);
@@ -63,26 +153,27 @@ html.map-mode #root {
 }
 
 .maplibregl-popup-content {
-  background: rgba(15, 23, 42, 0.96) !important;
-  color: #f1f5f9 !important;
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  border-radius: 0.75rem !important;
+  background: rgba(17, 28, 56, 0.97) !important;
+  color: #f4f6fc !important;
+  border: 1px solid rgba(192, 209, 246, 0.22);
+  border-radius: 0.875rem !important;
   padding: 0.75rem 0.9rem !important;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5) !important;
+  box-shadow: 0 16px 34px -12px rgba(0, 0, 0, 0.6) !important;
+  font-family: var(--font-sans);
   font-size: 12px;
 }
 
 .maplibregl-popup-tip {
-  border-top-color: rgba(15, 23, 42, 0.96) !important;
+  border-top-color: rgba(17, 28, 56, 0.97) !important;
 }
 
 .maplibregl-ctrl-attrib {
-  background: rgba(2, 6, 23, 0.78) !important;
-  color: #cbd5e1 !important;
+  background: rgba(11, 18, 34, 0.8) !important;
+  color: #b9c4dd !important;
   font-size: 11px !important;
   backdrop-filter: blur(6px);
 }
 
 .maplibregl-ctrl-attrib a {
-  color: #7dd3fc !important;
+  color: #c0d1f6 !important;
 }
