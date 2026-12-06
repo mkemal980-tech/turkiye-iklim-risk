@@ -7,11 +7,13 @@ import { SourcesModal } from './components/SourcesModal';
 import { findNearestProvince } from './data/turkeyProvinces';
 import { readCogPixelAt } from './lib/cogReader';
 import { loadStaticLiveFeeds, refreshEarthquakesLiveFromBrowser } from './lib/liveEvents';
+import { computeLongTermRiskProfile } from './lib/longTermRisk';
 import { fetchOpenMeteoPlaceReport } from './lib/openMeteo';
 import { fetchCurrentUser, logoutWorkcase, WorkcaseUser } from './lib/workcaseAuth';
 import {
   CogReadResult,
   LiveFeedsState,
+  LongTermRiskProfile,
   PlaceOpenMeteoReport,
   ProvinceRecord,
   RiskLayerConfig,
@@ -61,11 +63,14 @@ export default function App() {
   const [placeReport, setPlaceReport] = useState<PlaceOpenMeteoReport | null>(null);
   const [reportLoading, setReportLoading] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
+  const [longTermProfile, setLongTermProfile] = useState<LongTermRiskProfile | null>(null);
+  const [longTermLoading, setLongTermLoading] = useState(false);
   const [cogResult, setCogResult] = useState<CogReadResult | null>(null);
   const [vectorInspectResult, setVectorInspectResult] = useState<CogReadResult | null>(null);
   const [sourcesOpen, setSourcesOpen] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
+  const longTermSeqRef = useRef(0);
 
   useEffect(() => {
     fetchCurrentUser().then((current) => {
@@ -131,6 +136,22 @@ export default function App() {
           if (err?.name === 'AbortError') return;
           setReportError(err instanceof Error ? err.message : 'Bilinmeyen hata');
           setReportLoading(false);
+        });
+
+      const ltSeq = ++longTermSeqRef.current;
+      setLongTermLoading(true);
+      computeLongTermRiskProfile(lat, lon)
+        .then((profile) => {
+          if (longTermSeqRef.current === ltSeq) {
+            setLongTermProfile(profile);
+            setLongTermLoading(false);
+          }
+        })
+        .catch(() => {
+          if (longTermSeqRef.current === ltSeq) {
+            setLongTermProfile(null);
+            setLongTermLoading(false);
+          }
         });
 
       if (zoom !== undefined || !activeLayer?.geojsonUrl) {
@@ -214,11 +235,14 @@ export default function App() {
           report={placeReport}
           loading={reportLoading}
           error={reportError}
+          longTermProfile={longTermProfile}
+          longTermLoading={longTermLoading}
           cogResult={cogResult ?? vectorInspectResult}
           user={user}
           onClose={() => {
             setSelectedLocation(null);
             setVectorInspectResult(null);
+            setLongTermProfile(null);
           }}
         />
       )}

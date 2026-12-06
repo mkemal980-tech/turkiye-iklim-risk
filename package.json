@@ -12,6 +12,7 @@
     "data:live": "node pipeline/fetch_live_events.mjs",
     "data:smoke": "node pipeline/fetch_live_events.mjs --smoke-test",
     "data:layers": "node pipeline/fetch_all_layers.mjs",
+    "data:horizons": "node pipeline/fetch_horizon_layers.mjs",
     "data:turkey": "node pipeline/fetch_turkey_layers.mjs"
   },
   "dependencies": {

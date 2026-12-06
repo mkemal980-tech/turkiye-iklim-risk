@@ -1,0 +1,39 @@
+{
+  "generatedAt": "2026-12-06T13:11:12.178Z",
+  "bbox": {
+    "minLon": 25.5,
+    "minLat": 35.8,
+    "maxLon": 45,
+    "maxLat": 42.2
+  },
+  "aqueductSummary": {
+    "basinsTotal": 639,
+    "basinsMatched": 627
+  },
+  "totalTifBytes": 1572588,
+  "files": {
+    "cmip6_prec_ssp245_2030.tif": 70976,
+    "cmip6_prec_ssp245_2050.tif": 72177,
+    "cmip6_prec_ssp245_2070.tif": 72051,
+    "cmip6_prec_ssp585_2030.tif": 71299,
+    "cmip6_prec_ssp585_2050.tif": 72363,
+    "cmip6_prec_ssp585_2070.tif": 73180,
+    "cmip6_tmax_ssp245_2030.tif": 68390,
+    "cmip6_tmax_ssp245_2050.tif": 66507,
+    "cmip6_tmax_ssp245_2070.tif": 66407,
+    "cmip6_tmax_ssp585_2030.tif": 66696,
+    "cmip6_tmax_ssp585_2050.tif": 65968,
+    "cmip6_tmax_ssp585_2070.tif": 65834,
+    "eshm20_pga_50y_tr.tif": 201118,
+    "flood_10y_tr.tif": 175282,
+    "flood_20y_tr.tif": 179667,
+    "flood_50y_tr.tif": 184673
+  },
+  "sources": [
+    "EFEHR / ETH Zurich ESHM20 (50y & 475y PGA)",
+    "EC JRC Global River Flood Hazard (RP10, RP20, RP50, RP100)",
+    "WorldClim v2.1 CMIP6 EC-Earth3-Veg (SSP2-4.5 & SSP5-8.5, 2021-2080)",
+    "WRI Aqueduct 4.0 Baseline & Future Annual (BAU & PES 2030/2050/2080)",
+    "Hasan et al. 2023 Land Subsidence Rate (HydroShare)"
+  ]
+}

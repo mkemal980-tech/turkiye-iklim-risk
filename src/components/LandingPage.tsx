@@ -54,17 +54,17 @@ const FEATURE_CARDS = [
   },
   {
     icon: MapPin,
-    title: 'Konum Bazlı 7 Günlük Analiz',
+    title: '1, 5, 10, 20 ve 50 Yıllık Konum Analizi',
     accent: 'text-amber-400 border-amber-500/30 bg-amber-500/10',
     description:
-      'Türkiye haritasında herhangi bir ili seçin veya koordinata tıklayın: anlık hava, 7 günlük ECMWF/ICON tahmin, Copernicus CAMS hava kalitesi, GloFAS nehir taşkın debisi ve il AFAD İRAP portalları açılır.',
+      'Seçtiğiniz koordinat için kısa vadeli (7 günlük) tahminin yanında SSP2-4.5 ve SSP5-8.5 senaryolarıyla 1, 5, 10, 20 ve 50 yıllık deprem, taşkın, su stresi, ısınma ve zemin çökmesi projeksiyonları üretilir.',
   },
   {
     icon: FileText,
-    title: 'Tek Tıkla Türkçe PDF Raporu',
+    title: 'TCFD / IFRS S2 Uyumlu PDF Raporu',
     accent: 'text-rose-400 border-rose-500/30 bg-rose-500/10',
     description:
-      'Tıkladığınız koordinat veya il için aktif katman değerini, MGM uyarılarını, baraj durumunu, 7 günlük risk özetini ve yakın depremleri içeren yazdırılabilir PDF risk raporu indirin.',
+      'Tıkladığınız koordinat veya il için hem anlık hem de 1–50 yıllık çoklu-ufuk fiziksel risk matrisini, aktif katmanları, MGM uyarılarını ve yakın depremleri içeren Türkçe PDF raporu indirin.',
   },
 ];
 
@@ -250,9 +250,10 @@ export function LandingPage({
             <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
               Türkiye’nin <strong className="text-white">81 ili</strong> ve haritada seçeceğiniz her
               koordinat için canlı deprem, diri fay hatları, MGM MeteoUYARI alarmları, il baraj
-              doluluk oranları, ulusal hava kalitesi, su stresi, 100 yıllık taşkın derinliği ve 2050
-              iklim projeksiyonlarını tek arayüzde inceleyin. Seçtiğiniz her nokta için tek tıkla{' '}
-              <strong className="text-sky-300">Türkçe PDF Risk Raporu</strong> oluşturun.
+              doluluk oranları ve hava kalitesinin yanı sıra{' '}
+              <strong className="text-emerald-300">1, 5, 10, 20 ve 50 yıllık</strong> uzun dönemli
+              iklim, taşkın, su stresi ve sismik risk projeksiyonlarını inceleyin; tek tıkla{' '}
+              <strong className="text-sky-300">Türkçe PDF Risk Raporu</strong> indirin.
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-3">

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  CalendarClock,
   CloudRain,
   Droplets,
   ExternalLink,
@@ -16,8 +17,11 @@ import { getPortalsForProvince } from '../data/turkeyIrapProfiles';
 import { describeWeatherCode } from '../lib/openMeteo';
 import { WorkcaseUser } from '../lib/workcaseAuth';
 import {
+  ClimateScenarioId,
   CogReadResult,
+  HorizonYears,
   LiveFeedsState,
+  LongTermRiskProfile,
   PlaceOpenMeteoReport,
   SelectedLocation,
 } from '../types/risk';
@@ -28,6 +32,8 @@ interface LocationRiskPanelProps {
   report: PlaceOpenMeteoReport | null;
   loading: boolean;
   error: string | null;
+  longTermProfile: LongTermRiskProfile | null;
+  longTermLoading: boolean;
   cogResult: CogReadResult | null;
   user?: WorkcaseUser | null;
   onClose: () => void;
@@ -52,19 +58,31 @@ export function LocationRiskPanel({
   report,
   loading,
   error,
+  longTermProfile,
+  longTermLoading,
   cogResult,
   user,
   onClose,
 }: LocationRiskPanelProps) {
   const [pdfExporting, setPdfExporting] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
+  const [scenario, setScenario] = useState<ClimateScenarioId>('ssp245');
+  const [selectedHorizon, setSelectedHorizon] = useState<HorizonYears>(20);
 
   const handleDownloadPdf = async () => {
     setPdfExporting(true);
     setPdfError(null);
     try {
       const { exportLocationRiskPdf } = await import('../lib/pdfReport');
-      await exportLocationRiskPdf({ location, liveFeeds, report, cogResult, user });
+      await exportLocationRiskPdf({
+        location,
+        liveFeeds,
+        report,
+        cogResult,
+        longTermProfile,
+        scenario,
+        user,
+      });
     } catch (err) {
       setPdfError(err instanceof Error ? err.message : 'PDF raporu oluşturulamadı.');
     } finally {
@@ -121,7 +139,7 @@ export function LocationRiskPanel({
           <button
             type="button"
             onClick={handleDownloadPdf}
-            disabled={loading || pdfExporting}
+            disabled={loading || longTermLoading || pdfExporting}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-emerald-500 px-3.5 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-sky-500/15 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {pdfExporting ? (
@@ -399,6 +417,142 @@ export function LocationRiskPanel({
             </p>
           </>
         )}
+
+        {/* Multi-Horizon Long Term Projection (1, 5, 10, 20, 50 Years) */}
+        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <CalendarClock className="h-3.5 w-3.5 text-sky-400" />
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-200">
+                Uzun Dönem Riski (1–50 Yıl)
+              </h3>
+            </div>
+            <div className="inline-flex rounded-lg border border-slate-700/80 bg-slate-950 p-0.5 text-[10px]">
+              <button
+                type="button"
+                onClick={() => setScenario('ssp245')}
+                className={`rounded-md px-2 py-0.5 font-semibold transition ${
+                  scenario === 'ssp245'
+                    ? 'bg-sky-500 text-slate-950'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                SSP2-4.5
+              </button>
+              <button
+                type="button"
+                onClick={() => setScenario('ssp585')}
+                className={`rounded-md px-2 py-0.5 font-semibold transition ${
+                  scenario === 'ssp585'
+                    ? 'bg-rose-500 text-slate-950'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                SSP5-8.5
+              </button>
+            </div>
+          </div>
+
+          {longTermLoading ? (
+            <div className="mt-2.5 space-y-1.5">
+              <div className="h-7 animate-pulse rounded-lg bg-slate-800/80" />
+              <div className="h-24 animate-pulse rounded-lg bg-slate-800/80" />
+            </div>
+          ) : longTermProfile ? (
+            <div className="mt-2.5 space-y-2.5">
+              <div className="space-y-1">
+                {longTermProfile.horizons.map((row) => {
+                  const active = selectedHorizon === row.horizonYears;
+                  const warm = row.warmingC[scenario];
+                  const prec = row.precipChangePct[scenario];
+                  const ws = row.waterStressScore[scenario];
+                  const compLevel = row.compositeLevel[scenario];
+                  const compScore = row.compositeScore[scenario];
+                  return (
+                    <button
+                      key={row.horizonYears}
+                      type="button"
+                      onClick={() => setSelectedHorizon(row.horizonYears)}
+                      className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[11px] transition ${
+                        active
+                          ? 'border-sky-500/60 bg-sky-500/10'
+                          : 'border-slate-800/80 bg-slate-950/60 hover:border-slate-700'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="font-semibold text-slate-100">
+                          {row.horizonYears} Yıl{' '}
+                          <span className="text-[10px] font-normal text-slate-400">
+                            ({row.targetYear})
+                          </span>
+                        </div>
+                        <div className="truncate text-[10px] text-slate-400">
+                          {warm !== null ? `+${warm.toFixed(1)}°C` : '-'}
+                          {prec !== null ? ` • Yağış ${prec >= 0 ? '+' : ''}${prec.toFixed(0)}%` : ''}
+                          {ws !== null ? ` • Su ${ws.toFixed(1)}/5` : ''}
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badgeClass(
+                          compLevel
+                        )}`}
+                      >
+                        {compLevel} ({compScore})
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Selected horizon technical details */}
+              {(() => {
+                const row =
+                  longTermProfile.horizons.find((h) => h.horizonYears === selectedHorizon) ??
+                  longTermProfile.horizons[3];
+                if (!row) return null;
+                return (
+                  <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-slate-800/80 bg-slate-950/75 p-2 text-[10px]">
+                    <div>
+                      <div className="text-slate-400">Deprem Aşılma ({row.horizonYears}y)</div>
+                      <div className="font-semibold text-slate-100">
+                        50y: %{row.seismicModerateProbPct} • 475y: %{row.seismicDesignProbPct}
+                      </div>
+                      <div className="text-[9px] text-slate-400">
+                        PGA: {longTermProfile.seismic.pga475y ?? '-'}g
+                        {longTermProfile.seismic.nearestFaultKm !== null
+                          ? ` • Fay: ${longTermProfile.seismic.nearestFaultKm} km`
+                          : ''}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-slate-400">Taşkın & Zemin ({row.horizonYears}y)</div>
+                      <div className="font-semibold text-slate-100">
+                        Taşkın: %{row.floodProbPct}
+                        {row.floodDepthM > 0 ? ` (${row.floodDepthM} m)` : ' (İhmal)'}
+                      </div>
+                      <div className="text-[9px] text-slate-400">
+                        Çökme:{' '}
+                        {row.subsidenceCumulativeCm !== null
+                          ? `${row.subsidenceCumulativeCm} cm toplam`
+                          : 'Veri yok'}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              <p className="text-[9.5px] leading-relaxed text-slate-500">
+                1–5 yıl olasılıksal tehlike + baz stres; 10–50 yıl WorldClim CMIP6 (EC-Earth3-Veg)
+                ve WRI Aqueduct 4.0 senaryo projeksiyonlarını gösterir. Detay matrisi PDF rapora
+                eklenir.
+              </p>
+            </div>
+          ) : (
+            <p className="mt-2 text-[11px] text-slate-400">
+              Uzun dönem katmanları bu koordinat için hesaplanamadı.
+            </p>
+          )}
+        </div>
       </div>
     </aside>
   );

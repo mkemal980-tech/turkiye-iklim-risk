@@ -20,42 +20,23 @@ async function getCogImage(url: string): Promise<GeoTIFFImage> {
   return cached;
 }
 
-export async function readCogPixelAt(
-  layer: RiskLayerConfig,
+export async function sampleCogValueAt(
+  cogUrl: string,
   lon: number,
   lat: number
-): Promise<CogReadResult> {
-  if (!layer.cogUrl) {
-    return {
-      layerId: layer.id,
-      layerName: layer.name,
-      value: null,
-      unit: layer.unit,
-      status: 'unavailable',
-      message: 'Bu katman için COG dosyası henüz yapılandırılmadı.',
-    };
-  }
-
+): Promise<number | null> {
   try {
-    const image = await getCogImage(layer.cogUrl);
-    const bbox = image.getBoundingBox(); // [minX, minY, maxX, maxY]
+    const image = await getCogImage(cogUrl);
+    const bbox = image.getBoundingBox();
     const width = image.getWidth();
     const height = image.getHeight();
 
-    // If bounding box looks like Web Mercator meters, convert lon/lat -> EPSG:3857
     const isMercator = Math.abs(bbox[0]) > 180 || Math.abs(bbox[2]) > 180;
     const [targetX, targetY] = isMercator ? lonLatToWebMercator(lon, lat) : [lon, lat];
 
     const [minX, minY, maxX, maxY] = bbox;
     if (targetX < minX || targetX > maxX || targetY < minY || targetY > maxY) {
-      return {
-        layerId: layer.id,
-        layerName: layer.name,
-        value: null,
-        unit: layer.unit,
-        status: 'nodata',
-        message: 'Seçilen nokta katman kapsamı dışında.',
-      };
+      return null;
     }
 
     const px = Math.min(
@@ -80,6 +61,34 @@ export async function readCogPixelAt(
       (nodata !== null && Math.abs(raw - nodata) < 1e-6) ||
       raw <= -9990
     ) {
+      return null;
+    }
+
+    return Number(raw.toFixed(3));
+  } catch {
+    return null;
+  }
+}
+
+export async function readCogPixelAt(
+  layer: RiskLayerConfig,
+  lon: number,
+  lat: number
+): Promise<CogReadResult> {
+  if (!layer.cogUrl) {
+    return {
+      layerId: layer.id,
+      layerName: layer.name,
+      value: null,
+      unit: layer.unit,
+      status: 'unavailable',
+      message: 'Bu katman için COG dosyası henüz yapılandırılmadı.',
+    };
+  }
+
+  try {
+    const val = await sampleCogValueAt(layer.cogUrl, lon, lat);
+    if (val === null) {
       return {
         layerId: layer.id,
         layerName: layer.name,
@@ -93,7 +102,7 @@ export async function readCogPixelAt(
     return {
       layerId: layer.id,
       layerName: layer.name,
-      value: Number(raw.toFixed(3)),
+      value: val,
       unit: layer.unit,
       status: 'ok',
     };

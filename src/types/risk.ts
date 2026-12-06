@@ -228,3 +228,56 @@ export interface CogReadResult {
   message?: string;
   detail?: string;
 }
+
+export type ClimateScenarioId = 'ssp245' | 'ssp585';
+export type HorizonYears = 1 | 5 | 10 | 20 | 50;
+export type RiskLevel = 'Düşük' | 'Orta' | 'Yüksek' | 'Çok Yüksek';
+
+export interface LongTermHorizonRow {
+  horizonYears: HorizonYears;
+  targetYear: number;
+  seismicDesignProbPct: number;
+  seismicModerateProbPct: number;
+  seismicLevel: RiskLevel;
+  floodProbPct: number;
+  floodDepthM: number;
+  floodLevel: RiskLevel;
+  warmingC: Record<ClimateScenarioId, number | null>;
+  precipChangePct: Record<ClimateScenarioId, number | null>;
+  climateLevel: Record<ClimateScenarioId, RiskLevel>;
+  waterStressScore: Record<ClimateScenarioId, number | null>;
+  waterStressLabel: Record<ClimateScenarioId, string>;
+  waterLevel: Record<ClimateScenarioId, RiskLevel>;
+  subsidenceCumulativeCm: number | null;
+  subsidenceLevel: RiskLevel;
+  compositeScore: Record<ClimateScenarioId, number>;
+  compositeLevel: Record<ClimateScenarioId, RiskLevel>;
+}
+
+export interface LongTermRiskProfile {
+  lat: number;
+  lon: number;
+  computedAt: string;
+  seismic: {
+    pga50y: number | null;
+    pga475y: number | null;
+    nearestFaultName: string | null;
+    nearestFaultKm: number | null;
+    nearestFaultSlipMm: number | null;
+  };
+  flood: {
+    depth10y: number;
+    depth20y: number;
+    depth50y: number;
+    depth100y: number;
+    triggerReturnPeriod: 10 | 20 | 50 | 100 | null;
+  };
+  waterBasin: {
+    pfafId: number | null;
+    provinceName: string | null;
+    baselineScore: number | null;
+    baselineLabel: string;
+  };
+  subsidenceAnnualCm: number | null;
+  horizons: LongTermHorizonRow[];
+}

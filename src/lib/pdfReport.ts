@@ -4,8 +4,10 @@ import { getPortalsForProvince } from '../data/turkeyIrapProfiles';
 import { describeWeatherCode } from './openMeteo';
 import { WorkcaseUser } from './workcaseAuth';
 import {
+  ClimateScenarioId,
   CogReadResult,
   LiveFeedsState,
+  LongTermRiskProfile,
   PlaceOpenMeteoReport,
   SelectedLocation,
 } from '../types/risk';
@@ -15,6 +17,8 @@ export interface LocationPdfParams {
   liveFeeds: LiveFeedsState;
   report: PlaceOpenMeteoReport | null;
   cogResult: CogReadResult | null;
+  longTermProfile?: LongTermRiskProfile | null;
+  scenario?: ClimateScenarioId;
   user?: WorkcaseUser | null;
 }
 
@@ -140,6 +144,8 @@ export async function exportLocationRiskPdf({
   liveFeeds,
   report,
   cogResult,
+  longTermProfile,
+  scenario = 'ssp245',
   user,
 }: LocationPdfParams): Promise<void> {
   const fonts = await loadRobotoFonts();
@@ -305,9 +311,154 @@ export async function exportLocationRiskPdf({
 
   y = lastTableY(doc, y + 20) + 8;
 
-  // 4. 7 Günlük Risk Özeti
+  // 4. Uzun Dönem Fiziksel Risk Analizi (1, 5, 10, 20, 50 Yıl)
+  if (longTermProfile) {
+    y = drawSectionHeading(
+      doc,
+      `3. Uzun Dönem Fiziksel Risk Projeksiyonu (1, 5, 10, 20 ve 50 Yıl • Seçili: ${
+        scenario === 'ssp585' ? 'SSP5-8.5 Yüksek' : 'SSP2-4.5 Orta'
+      })`,
+      y
+    );
+
+    const faultInfo =
+      longTermProfile.seismic.nearestFaultName && longTermProfile.seismic.nearestFaultKm !== null
+        ? `${longTermProfile.seismic.nearestFaultName} • ${longTermProfile.seismic.nearestFaultKm} km${
+            longTermProfile.seismic.nearestFaultSlipMm !== null
+              ? ` (${longTermProfile.seismic.nearestFaultSlipMm} mm/yıl)`
+              : ''
+          }`
+        : 'Yakın segment verisi yok';
+
+    const floodSummary =
+      longTermProfile.flood.triggerReturnPeriod !== null
+        ? `10y: ${longTermProfile.flood.depth10y}m | 20y: ${longTermProfile.flood.depth20y}m | 50y: ${longTermProfile.flood.depth50y}m | 100y: ${longTermProfile.flood.depth100y}m`
+        : '10–100 yıllık taşkın zonunun dışında (< 0.05 m)';
+
+    autoTable(doc, {
+      startY: y,
+      margin: { left: 14, right: 14 },
+      theme: 'grid',
+      styles: {
+        font: 'Roboto',
+        fontSize: 8.2,
+        cellPadding: 2.3,
+        textColor: [30, 41, 59],
+        lineColor: [226, 232, 240],
+      },
+      columnStyles: {
+        0: { fontStyle: 'bold', fillColor: [248, 250, 252], cellWidth: 58 },
+        1: { cellWidth: 124 },
+      },
+      body: [
+        [
+          'ESHM20 Tasarım Yer İvmesi',
+          `50y PGA: ${longTermProfile.seismic.pga50y ?? '-'} g  |  475y PGA: ${longTermProfile.seismic.pga475y ?? '-'} g`,
+        ],
+        ['En Yakın Diri Fay Segmenti', faultInfo],
+        ['EC JRC Taşkın Derinlikleri', floodSummary],
+        [
+          'WRI Aqueduct Havzası',
+          `Havza #${longTermProfile.waterBasin.pfafId ?? '-'} • Baz Su Stresi: ${
+            longTermProfile.waterBasin.baselineScore ?? '-'
+          }/5 (${longTermProfile.waterBasin.baselineLabel})`,
+        ],
+        [
+          'Yıllık Zemin Çökmesi Hızı',
+          longTermProfile.subsidenceAnnualCm !== null
+            ? `${longTermProfile.subsidenceAnnualCm} cm/yıl`
+            : 'Veri yok',
+        ],
+      ],
+    });
+
+    y = lastTableY(doc, y + 32) + 5;
+    y = ensureSpace(doc, y, 48);
+
+    autoTable(doc, {
+      startY: y,
+      margin: { left: 14, right: 14 },
+      theme: 'striped',
+      styles: {
+        font: 'Roboto',
+        fontSize: 7.4,
+        cellPadding: 2.0,
+        textColor: [30, 41, 59],
+      },
+      headStyles: {
+        font: 'Roboto',
+        fontStyle: 'bold',
+        fillColor: [15, 23, 42],
+        textColor: [255, 255, 255],
+      },
+      head: [
+        [
+          'Ufuk',
+          'Deprem Olas.\n(50y / 475y)',
+          'Taşkın Olas.\n& Derinlik',
+          'Yaz Isınması\n(SSP245 / 585)',
+          'Yağış Değ.\n(SSP245 / 585)',
+          'Su Stresi\n(0–5)',
+          'Zemin\nÇökmesi',
+          'Genel Risk',
+        ],
+      ],
+      body: longTermProfile.horizons.map((h) => {
+        const w245 = h.warmingC.ssp245 !== null ? `+${h.warmingC.ssp245.toFixed(1)}` : '-';
+        const w585 = h.warmingC.ssp585 !== null ? `+${h.warmingC.ssp585.toFixed(1)}` : '-';
+        const p245 =
+          h.precipChangePct.ssp245 !== null
+            ? `${h.precipChangePct.ssp245 >= 0 ? '+' : ''}${h.precipChangePct.ssp245.toFixed(0)}%`
+            : '-';
+        const p585 =
+          h.precipChangePct.ssp585 !== null
+            ? `${h.precipChangePct.ssp585 >= 0 ? '+' : ''}${h.precipChangePct.ssp585.toFixed(0)}%`
+            : '-';
+        const ws245 = h.waterStressScore.ssp245 !== null ? h.waterStressScore.ssp245.toFixed(1) : '-';
+        const ws585 = h.waterStressScore.ssp585 !== null ? h.waterStressScore.ssp585.toFixed(1) : '-';
+        const compLevel = h.compositeLevel[scenario];
+        const compScore = h.compositeScore[scenario];
+        return [
+          `${h.horizonYears} Yıl\n(${h.targetYear})`,
+          `%${h.seismicModerateProbPct} /\n%${h.seismicDesignProbPct}`,
+          h.floodProbPct > 0 ? `%${h.floodProbPct}\n(${h.floodDepthM} m)` : '%0\n(<0.05 m)',
+          `${w245}°C /\n${w585}°C`,
+          `${p245} /\n${p585}`,
+          `${ws245} /\n${ws585}`,
+          h.subsidenceCumulativeCm !== null ? `${h.subsidenceCumulativeCm} cm` : '-',
+          `${compLevel}\n(${compScore}/100)`,
+        ];
+      }),
+      didParseCell: (hookData) => {
+        if (hookData.section === 'body' && hookData.column.index === 7) {
+          const firstLine = String(hookData.cell.raw ?? '').split('\n')[0];
+          hookData.cell.styles.textColor = levelColor(firstLine);
+          hookData.cell.styles.fontStyle = 'bold';
+        }
+      },
+    });
+
+    y = lastTableY(doc, y + 48) + 3;
+    y = ensureSpace(doc, y, 12);
+    doc.setFont('Roboto', 'normal');
+    doc.setFontSize(7.4);
+    doc.setTextColor(100, 116, 139);
+    doc.text(
+      'Metodoloji: Deprem ve taşkın oranları Poisson dönüş periyodu aşılma olasılıklarıdır. İklim (1970–2000 referansına göre WorldClim CMIP6 EC-Earth3-Veg)',
+      14,
+      y + 3
+    );
+    doc.text(
+      've Su Stresi (WRI Aqueduct 4.0 BAU/PES) değerleri 10–50 yıl ufuklarında TCFD / IFRS S2 (TSRS S2) senaryo projeksiyonlarını yansıtır.',
+      14,
+      y + 7
+    );
+    y += 13;
+  }
+
+  // 5. 7 Günlük Risk Özeti
   if (report?.riskBadges?.length) {
-    y = drawSectionHeading(doc, '3. 7 Günlük Çoklu Tehlike Risk Özeti', y);
+    y = drawSectionHeading(doc, '4. Kısa Dönem 7 Günlük Çoklu Tehlike Risk Özeti', y);
     autoTable(doc, {
       startY: y,
       margin: { left: 14, right: 14 },
@@ -345,7 +496,7 @@ export async function exportLocationRiskPdf({
 
   // 5. Hava Kalitesi (CAMS) & Nehir Taşkın Debisi (GloFAS)
   if (report?.airQuality || report?.flood) {
-    y = drawSectionHeading(doc, '4. Hava Kalitesi (Copernicus CAMS) ve Taşkın (GloFAS)', y);
+    y = drawSectionHeading(doc, '5. Hava Kalitesi (Copernicus CAMS) ve Taşkın (GloFAS)', y);
     const aq = report.airQuality;
     const fl = report.flood;
 
@@ -386,7 +537,7 @@ export async function exportLocationRiskPdf({
 
   // 6. 7 Günlük Hava Tahmini
   if (report?.daily?.length) {
-    y = drawSectionHeading(doc, '5. 7 Günlük Meteorolojik Tahmin (ECMWF / ICON)', y);
+    y = drawSectionHeading(doc, '6. 7 Günlük Meteorolojik Tahmin (ECMWF / ICON)', y);
     autoTable(doc, {
       startY: y,
       margin: { left: 14, right: 14 },
@@ -432,7 +583,7 @@ export async function exportLocationRiskPdf({
     .sort((a, b) => (b.q.properties.magnitude ?? 0) - (a.q.properties.magnitude ?? 0))
     .slice(0, 6);
 
-  y = drawSectionHeading(doc, '6. Yakın Çevre Son Depremler (150 km Yarıçap)', y);
+  y = drawSectionHeading(doc, '7. Yakın Çevre Son Depremler (150 km Yarıçap)', y);
 
   if (nearbyQuakes.length > 0) {
     autoTable(doc, {
@@ -483,7 +634,7 @@ export async function exportLocationRiskPdf({
   const portals = getPortalsForProvince(plate);
   const allPortals = [...portals.municipal, ...portals.national.slice(0, 3)];
   if (allPortals.length > 0) {
-    y = drawSectionHeading(doc, '7. İlgili Resmî Kurum ve İRAP Kaynakları', y);
+    y = drawSectionHeading(doc, '8. İlgili Resmî Kurum ve İRAP Kaynakları', y);
     autoTable(doc, {
       startY: y,
       margin: { left: 14, right: 14 },
