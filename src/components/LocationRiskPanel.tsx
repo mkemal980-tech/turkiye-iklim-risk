@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  Building2,
   CalendarClock,
   CloudRain,
   Droplets,
@@ -9,16 +10,23 @@ import {
   Loader2,
   MapPin,
   Mountain,
+  SlidersHorizontal,
   Waves,
   Wind,
   X,
 } from 'lucide-react';
 import { getPortalsForProvince } from '../data/turkeyIrapProfiles';
+import {
+  assessCompanyRisk,
+  SECTOR_PROFILES,
+  SITE_SETTING_LABELS,
+} from '../lib/companyRiskAssessment';
 import { describeWeatherCode } from '../lib/openMeteo';
 import { WorkcaseUser } from '../lib/workcaseAuth';
 import {
   ClimateScenarioId,
   CogReadResult,
+  CompanyProfile,
   HorizonYears,
   LiveFeedsState,
   LongTermRiskProfile,
@@ -34,6 +42,8 @@ interface LocationRiskPanelProps {
   error: string | null;
   longTermProfile: LongTermRiskProfile | null;
   longTermLoading: boolean;
+  companyProfile: CompanyProfile;
+  onOpenCompanyProfile: () => void;
   cogResult: CogReadResult | null;
   user?: WorkcaseUser | null;
   onClose: () => void;
@@ -60,6 +70,8 @@ export function LocationRiskPanel({
   error,
   longTermProfile,
   longTermLoading,
+  companyProfile,
+  onOpenCompanyProfile,
   cogResult,
   user,
   onClose,
@@ -68,6 +80,11 @@ export function LocationRiskPanel({
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [scenario, setScenario] = useState<ClimateScenarioId>('ssp245');
   const [selectedHorizon, setSelectedHorizon] = useState<HorizonYears>(20);
+
+  const companyAssessment = useMemo(() => {
+    if (!longTermProfile) return null;
+    return assessCompanyRisk(longTermProfile, companyProfile, report?.elevation ?? null);
+  }, [longTermProfile, companyProfile, report?.elevation]);
 
   const handleDownloadPdf = async () => {
     setPdfExporting(true);
@@ -80,6 +97,8 @@ export function LocationRiskPanel({
         report,
         cogResult,
         longTermProfile,
+        companyProfile,
+        companyAssessment,
         scenario,
         user,
       });
@@ -135,6 +154,47 @@ export function LocationRiskPanel({
 
       {/* Body */}
       <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3.5">
+        {/* Company Profile Card */}
+        <div
+          className={`rounded-xl border p-2.5 text-xs ${
+            companyProfile.isCustomized
+              ? 'border-emerald-500/40 bg-emerald-500/10'
+              : 'border-slate-800 bg-slate-900/70'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <Building2
+                className={`h-4 w-4 shrink-0 ${
+                  companyProfile.isCustomized ? 'text-emerald-300' : 'text-sky-400'
+                }`}
+              />
+              <div className="min-w-0">
+                <div className="truncate font-semibold text-slate-100">
+                  {companyProfile.isCustomized
+                    ? companyProfile.companyName || SECTOR_PROFILES[companyProfile.sector].label
+                    : 'Genel Konum Değerlendirmesi'}
+                </div>
+                <div className="truncate text-[10px] text-slate-400">
+                  {companyProfile.isCustomized
+                    ? `${SECTOR_PROFILES[companyProfile.sector].label} • ${
+                        SITE_SETTING_LABELS[companyProfile.siteSetting].split('/')[0]
+                      }`
+                    : 'Tesisinize özel risk ve öneriler için profil tanımlayın'}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenCompanyProfile}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] font-semibold text-sky-300 hover:border-sky-500/60"
+            >
+              <SlidersHorizontal className="h-3 w-3" />
+              <span>{companyProfile.isCustomized ? 'Düzenle' : 'Şirket Profili'}</span>
+            </button>
+          </div>
+        </div>
+
         <div>
           <button
             type="button"
@@ -466,8 +526,17 @@ export function LocationRiskPanel({
                   const warm = row.warmingC[scenario];
                   const prec = row.precipChangePct[scenario];
                   const ws = row.waterStressScore[scenario];
-                  const compLevel = row.compositeLevel[scenario];
-                  const compScore = row.compositeScore[scenario];
+                  const tailored = companyAssessment?.horizons.find(
+                    (h) => h.horizonYears === row.horizonYears
+                  );
+                  const displayScore =
+                    companyProfile.isCustomized && tailored
+                      ? tailored.adjustedCompositeScore[scenario]
+                      : row.compositeScore[scenario];
+                  const displayLevel =
+                    companyProfile.isCustomized && tailored
+                      ? tailored.adjustedCompositeLevel[scenario]
+                      : row.compositeLevel[scenario];
                   return (
                     <button
                       key={row.horizonYears}
@@ -490,14 +559,17 @@ export function LocationRiskPanel({
                           {warm !== null ? `+${warm.toFixed(1)}°C` : '-'}
                           {prec !== null ? ` • Yağış ${prec >= 0 ? '+' : ''}${prec.toFixed(0)}%` : ''}
                           {ws !== null ? ` • Su ${ws.toFixed(1)}/5` : ''}
+                          {companyProfile.isCustomized && tailored
+                            ? ` • Ham: ${tailored.rawCompositeScore[scenario]}`
+                            : ''}
                         </div>
                       </div>
                       <span
                         className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badgeClass(
-                          compLevel
+                          displayLevel
                         )}`}
                       >
-                        {compLevel} ({compScore})
+                        {displayLevel} ({displayScore})
                       </span>
                     </button>
                   );
@@ -509,37 +581,77 @@ export function LocationRiskPanel({
                 const row =
                   longTermProfile.horizons.find((h) => h.horizonYears === selectedHorizon) ??
                   longTermProfile.horizons[3];
+                const tailored = companyAssessment?.horizons.find(
+                  (h) => h.horizonYears === (row?.horizonYears ?? 20)
+                );
                 if (!row) return null;
+                const coastal = tailored?.coastal[scenario];
                 return (
-                  <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-slate-800/80 bg-slate-950/75 p-2 text-[10px]">
-                    <div>
-                      <div className="text-slate-400">Deprem Aşılma ({row.horizonYears}y)</div>
-                      <div className="font-semibold text-slate-100">
-                        50y: %{row.seismicModerateProbPct} • 475y: %{row.seismicDesignProbPct}
+                  <div className="space-y-1.5">
+                    <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-slate-800/80 bg-slate-950/75 p-2 text-[10px]">
+                      <div>
+                        <div className="text-slate-400">Deprem Aşılma ({row.horizonYears}y)</div>
+                        <div className="font-semibold text-slate-100">
+                          50y: %{row.seismicModerateProbPct} • 475y: %{row.seismicDesignProbPct}
+                        </div>
+                        <div className="text-[9px] text-slate-400">
+                          PGA: {longTermProfile.seismic.pga475y ?? '-'}g
+                          {longTermProfile.seismic.nearestFaultKm !== null
+                            ? ` • Fay: ${longTermProfile.seismic.nearestFaultKm} km`
+                            : ''}
+                        </div>
                       </div>
-                      <div className="text-[9px] text-slate-400">
-                        PGA: {longTermProfile.seismic.pga475y ?? '-'}g
-                        {longTermProfile.seismic.nearestFaultKm !== null
-                          ? ` • Fay: ${longTermProfile.seismic.nearestFaultKm} km`
-                          : ''}
+                      <div>
+                        <div className="text-slate-400">Taşkın & Zemin ({row.horizonYears}y)</div>
+                        <div className="font-semibold text-slate-100">
+                          Taşkın: %{row.floodProbPct}
+                          {row.floodDepthM > 0 ? ` (${row.floodDepthM} m)` : ' (İhmal)'}
+                        </div>
+                        <div className="text-[9px] text-slate-400">
+                          Çökme:{' '}
+                          {row.subsidenceCumulativeCm !== null
+                            ? `${row.subsidenceCumulativeCm} cm toplam`
+                            : 'Veri yok'}
+                        </div>
                       </div>
                     </div>
-                    <div>
-                      <div className="text-slate-400">Taşkın & Zemin ({row.horizonYears}y)</div>
-                      <div className="font-semibold text-slate-100">
-                        Taşkın: %{row.floodProbPct}
-                        {row.floodDepthM > 0 ? ` (${row.floodDepthM} m)` : ' (İhmal)'}
+
+                    {coastal?.applicable && (
+                      <div className="rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-2 text-[10px] text-cyan-100">
+                        <div className="font-semibold">
+                          Kıyı Taşkını & Deniz Yükselmesi (IPCC AR6 +{coastal.slrM} m)
+                        </div>
+                        <div className="mt-0.5 text-[9.5px] text-cyan-200/90">
+                          {coastal.elevationM !== null ? `Kot: ${coastal.elevationM} m • ` : ''}
+                          {coastal.label}
+                          {coastal.score !== null ? ` • Skor: ${coastal.score}/100` : ''}
+                        </div>
                       </div>
-                      <div className="text-[9px] text-slate-400">
-                        Çökme:{' '}
-                        {row.subsidenceCumulativeCm !== null
-                          ? `${row.subsidenceCumulativeCm} cm toplam`
-                          : 'Veri yok'}
-                      </div>
-                    </div>
+                    )}
                   </div>
                 );
               })()}
+
+              {companyProfile.isCustomized && companyAssessment && companyAssessment.recommendations.length > 0 && (
+                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                    Tesisinize Özel Öncelikli Aksiyonlar ({companyAssessment.recommendations.length})
+                  </div>
+                  <ul className="mt-1.5 space-y-1.5 text-[10px] text-slate-200">
+                    {companyAssessment.recommendations.slice(0, 3).map((rec) => (
+                      <li key={rec.id} className="leading-snug">
+                        <strong className="text-white">
+                          [{rec.priority}] {rec.domain}:
+                        </strong>{' '}
+                        <span className="text-slate-300">{rec.action}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-1.5 text-[9px] text-emerald-200/80">
+                    Tam kırılganlık analizi ve tüm öneriler PDF raporuna dahil edilir.
+                  </div>
+                </div>
+              )}
 
               <p className="text-[9.5px] leading-relaxed text-slate-500">
                 1–5 yıl olasılıksal tehlike + baz stres; 10–50 yıl WorldClim CMIP6 (EC-Earth3-Veg)

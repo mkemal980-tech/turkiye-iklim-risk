@@ -1,11 +1,19 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { getPortalsForProvince } from '../data/turkeyIrapProfiles';
+import {
+  ADAPTIVE_LABELS,
+  BUILDING_ERA_LABELS,
+  DEPENDENCY_LABELS,
+  SITE_SETTING_LABELS,
+} from './companyRiskAssessment';
 import { describeWeatherCode } from './openMeteo';
 import { WorkcaseUser } from './workcaseAuth';
 import {
   ClimateScenarioId,
   CogReadResult,
+  CompanyProfile,
+  CompanyRiskAssessment,
   LiveFeedsState,
   LongTermRiskProfile,
   PlaceOpenMeteoReport,
@@ -18,6 +26,8 @@ export interface LocationPdfParams {
   report: PlaceOpenMeteoReport | null;
   cogResult: CogReadResult | null;
   longTermProfile?: LongTermRiskProfile | null;
+  companyProfile?: CompanyProfile;
+  companyAssessment?: CompanyRiskAssessment | null;
   scenario?: ClimateScenarioId;
   user?: WorkcaseUser | null;
 }
@@ -145,9 +155,13 @@ export async function exportLocationRiskPdf({
   report,
   cogResult,
   longTermProfile,
+  companyProfile,
+  companyAssessment,
   scenario = 'ssp245',
   user,
 }: LocationPdfParams): Promise<void> {
+  const isCustomProfile = Boolean(companyProfile?.isCustomized && companyAssessment);
+  let sectionNo = 1;
   const fonts = await loadRobotoFonts();
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
@@ -177,8 +191,13 @@ export async function exportLocationRiskPdf({
   doc.setFont('Roboto', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(148, 163, 184);
-  doc.text('WorkCase Lab • iklim.workcaselab.com.tr • Açık Veri Konum Analizi', 14, 20);
-  doc.text(`Konum: ${location.label}`, 14, 26);
+  doc.text('WorkCase Lab • iklim.workcaselab.com.tr • ISO 14091 / TSRS S2 Fiziksel Risk Raporu', 14, 20);
+  const headerSubline = isCustomProfile
+    ? `Tesis: ${companyProfile?.companyName || companyAssessment?.sectorLabel}${
+        companyProfile?.facilityName ? ` — ${companyProfile.facilityName}` : ''
+      } • Konum: ${location.label}`
+    : `Konum: ${location.label}`;
+  doc.text(headerSubline, 14, 26);
 
   doc.setFontSize(8.5);
   doc.setTextColor(226, 232, 240);
@@ -196,7 +215,7 @@ export async function exportLocationRiskPdf({
   let y = 41;
 
   // 2. Konum & Anlık Özet
-  y = drawSectionHeading(doc, '1. Konum Özeti ve Aktif Katman Bilgisi', y);
+  y = drawSectionHeading(doc, `${sectionNo++}. Konum Özeti ve Aktif Katman Bilgisi`, y);
 
   const summaryRows: Array<[string, string]> = [
     ['Seçilen Nokta', location.label],
@@ -260,7 +279,7 @@ export async function exportLocationRiskPdf({
     ? liveFeeds.dams.features.find((d) => d.properties.plate === plate)
     : undefined;
 
-  y = drawSectionHeading(doc, '2. Resmî MGM Uyarıları ve İl Baraj Doluluğu', y);
+  y = drawSectionHeading(doc, `${sectionNo++}. Resmî MGM Uyarıları ve İl Baraj Doluluğu`, y);
 
   const localStatusRows: Array<[string, string]> = [];
   if (mgmAlerts.length > 0) {
@@ -311,11 +330,71 @@ export async function exportLocationRiskPdf({
 
   y = lastTableY(doc, y + 20) + 8;
 
-  // 4. Uzun Dönem Fiziksel Risk Analizi (1, 5, 10, 20, 50 Yıl)
+  // Kurum & Tesis Kırılganlık Profili (ISO 14091 / TSRS S2)
+  if (isCustomProfile && companyProfile && companyAssessment) {
+    y = drawSectionHeading(
+      doc,
+      `${sectionNo++}. Kurum & Tesis Kırılganlık Profili (ISO 14091 / TSRS S2)`,
+      y
+    );
+
+    const w = companyAssessment.weights;
+    const m = companyAssessment.multipliers;
+    const profileRows: Array<[string, string]> = [
+      [
+        'Kurum & Tesis',
+        `${companyProfile.companyName || 'Belirtilmedi'}${
+          companyProfile.facilityName ? ` — ${companyProfile.facilityName}` : ''
+        }`,
+      ],
+      ['Sektör / Tesis Tipi', companyAssessment.sectorLabel],
+      [
+        'Sektörel Ağırlıklar',
+        `Deprem %${Math.round(w.seismic * 100)} • Taşkın %${Math.round(w.flood * 100)} • İklim %${Math.round(
+          w.climate * 100
+        )} • Su Stresi %${Math.round(w.water * 100)} • Zemin %${Math.round(w.subsidence * 100)}`,
+      ],
+      ['Yapı Dönemi & Konum', `${BUILDING_ERA_LABELS[companyProfile.buildingEra]} | ${SITE_SETTING_LABELS[companyProfile.siteSetting]}`],
+      [
+        'Operasyonel Hassasiyet',
+        `Su Bağımlılığı: ${DEPENDENCY_LABELS[companyProfile.waterDependency]} | Soğutma: ${
+          DEPENDENCY_LABELS[companyProfile.coolingDependency]
+        } | Bodrum: ${companyProfile.hasBasement ? 'Var' : 'Yok'} | Kimyasal/NATECH: ${
+          companyProfile.hasHazmat ? 'Var' : 'Yok'
+        }`,
+      ],
+      [
+        'Uyum Kapasitesi & Çarpanlar',
+        `${ADAPTIVE_LABELS[companyProfile.adaptiveCapacity]} | Çarpanlar -> Deprem:${m.seismic}x, Taşkın:${m.flood}x, İklim:${m.climate}x, Su:${m.water}x, Uyum:${m.adaptive}x`,
+      ],
+    ];
+
+    autoTable(doc, {
+      startY: y,
+      margin: { left: 14, right: 14 },
+      theme: 'grid',
+      styles: {
+        font: 'Roboto',
+        fontSize: 8.1,
+        cellPadding: 2.3,
+        textColor: [30, 41, 59],
+        lineColor: [226, 232, 240],
+      },
+      columnStyles: {
+        0: { fontStyle: 'bold', fillColor: [248, 250, 252], cellWidth: 54 },
+        1: { cellWidth: 128 },
+      },
+      body: profileRows,
+    });
+
+    y = lastTableY(doc, y + 36) + 8;
+  }
+
+  // Uzun Dönem Fiziksel Risk Analizi (1, 5, 10, 20, 50 Yıl)
   if (longTermProfile) {
     y = drawSectionHeading(
       doc,
-      `3. Uzun Dönem Fiziksel Risk Projeksiyonu (1, 5, 10, 20 ve 50 Yıl • Seçili: ${
+      `${sectionNo++}. Uzun Dönem Fiziksel Risk Projeksiyonu (1, 5, 10, 20 ve 50 Yıl • Seçili: ${
         scenario === 'ssp585' ? 'SSP5-8.5 Yüksek' : 'SSP2-4.5 Orta'
       })`,
       y
@@ -333,7 +412,37 @@ export async function exportLocationRiskPdf({
     const floodSummary =
       longTermProfile.flood.triggerReturnPeriod !== null
         ? `10y: ${longTermProfile.flood.depth10y}m | 20y: ${longTermProfile.flood.depth20y}m | 50y: ${longTermProfile.flood.depth50y}m | 100y: ${longTermProfile.flood.depth100y}m`
-        : '10–100 yıllık taşkın zonunun dışında (< 0.05 m)';
+        : '10–100 yıllık nehir taşkın zonunun dışında (< 0.05 m)';
+
+    const h50Coastal = companyAssessment?.horizons[companyAssessment.horizons.length - 1]?.coastal[scenario];
+
+    const siteParamRows: Array<[string, string]> = [
+      [
+        'ESHM20 Tasarım Yer İvmesi',
+        `50y PGA: ${longTermProfile.seismic.pga50y ?? '-'} g  |  475y PGA: ${longTermProfile.seismic.pga475y ?? '-'} g`,
+      ],
+      ['En Yakın Diri Fay Segmenti', faultInfo],
+      ['EC JRC Nehir Taşkın Derinlikleri', floodSummary],
+      [
+        'WRI Aqueduct Havzası',
+        `Havza #${longTermProfile.waterBasin.pfafId ?? '-'} • Baz Su Stresi: ${
+          longTermProfile.waterBasin.baselineScore ?? '-'
+        }/5 (${longTermProfile.waterBasin.baselineLabel})`,
+      ],
+      [
+        'Yıllık Zemin Çökmesi Hızı',
+        longTermProfile.subsidenceAnnualCm !== null
+          ? `${longTermProfile.subsidenceAnnualCm} cm/yıl`
+          : 'Veri yok',
+      ],
+    ];
+
+    if (h50Coastal?.applicable) {
+      siteParamRows.push([
+        'Kıyı Taşkını & SLR (IPCC AR6)',
+        `Kot: ${h50Coastal.elevationM !== null ? `${h50Coastal.elevationM} m` : 'Doğrulanmadı'} • 50y SLR (${scenario.toUpperCase()}): +${h50Coastal.slrM} m • ${h50Coastal.label}`,
+      ]);
+    }
 
     autoTable(doc, {
       startY: y,
@@ -350,30 +459,11 @@ export async function exportLocationRiskPdf({
         0: { fontStyle: 'bold', fillColor: [248, 250, 252], cellWidth: 58 },
         1: { cellWidth: 124 },
       },
-      body: [
-        [
-          'ESHM20 Tasarım Yer İvmesi',
-          `50y PGA: ${longTermProfile.seismic.pga50y ?? '-'} g  |  475y PGA: ${longTermProfile.seismic.pga475y ?? '-'} g`,
-        ],
-        ['En Yakın Diri Fay Segmenti', faultInfo],
-        ['EC JRC Taşkın Derinlikleri', floodSummary],
-        [
-          'WRI Aqueduct Havzası',
-          `Havza #${longTermProfile.waterBasin.pfafId ?? '-'} • Baz Su Stresi: ${
-            longTermProfile.waterBasin.baselineScore ?? '-'
-          }/5 (${longTermProfile.waterBasin.baselineLabel})`,
-        ],
-        [
-          'Yıllık Zemin Çökmesi Hızı',
-          longTermProfile.subsidenceAnnualCm !== null
-            ? `${longTermProfile.subsidenceAnnualCm} cm/yıl`
-            : 'Veri yok',
-        ],
-      ],
+      body: siteParamRows,
     });
 
     y = lastTableY(doc, y + 32) + 5;
-    y = ensureSpace(doc, y, 48);
+    y = ensureSpace(doc, y, 52);
 
     autoTable(doc, {
       startY: y,
@@ -381,7 +471,7 @@ export async function exportLocationRiskPdf({
       theme: 'striped',
       styles: {
         font: 'Roboto',
-        fontSize: 7.4,
+        fontSize: 7.2,
         cellPadding: 2.0,
         textColor: [30, 41, 59],
       },
@@ -395,12 +485,12 @@ export async function exportLocationRiskPdf({
         [
           'Ufuk',
           'Deprem Olas.\n(50y / 475y)',
-          'Taşkın Olas.\n& Derinlik',
+          isCustomProfile ? 'Nehir & Kıyı\nTaşkın Durumu' : 'Taşkın Olas.\n& Derinlik',
           'Yaz Isınması\n(SSP245 / 585)',
           'Yağış Değ.\n(SSP245 / 585)',
           'Su Stresi\n(0–5)',
           'Zemin\nÇökmesi',
-          'Genel Risk',
+          isCustomProfile ? 'Kurumsal Risk\n(Ham Skor)' : 'Genel Risk',
         ],
       ],
       body: longTermProfile.horizons.map((h) => {
@@ -416,49 +506,105 @@ export async function exportLocationRiskPdf({
             : '-';
         const ws245 = h.waterStressScore.ssp245 !== null ? h.waterStressScore.ssp245.toFixed(1) : '-';
         const ws585 = h.waterStressScore.ssp585 !== null ? h.waterStressScore.ssp585.toFixed(1) : '-';
-        const compLevel = h.compositeLevel[scenario];
-        const compScore = h.compositeScore[scenario];
+        const tailored = companyAssessment?.horizons.find((t) => t.horizonYears === h.horizonYears);
+        const cEval = tailored?.coastal[scenario];
+        const floodCol =
+          cEval?.applicable && cEval.score !== null
+            ? `Nehir:%${h.floodProbPct}\nKıyı:${cEval.score}/100`
+            : h.floodProbPct > 0
+              ? `%${h.floodProbPct}\n(${h.floodDepthM} m)`
+              : '%0\n(<0.05 m)';
+        const riskCell =
+          isCustomProfile && tailored
+            ? `${tailored.adjustedCompositeLevel[scenario]} (${tailored.adjustedCompositeScore[scenario]})\n[Ham: ${tailored.rawCompositeScore[scenario]}]`
+            : `${h.compositeLevel[scenario]}\n(${h.compositeScore[scenario]}/100)`;
+
         return [
           `${h.horizonYears} Yıl\n(${h.targetYear})`,
           `%${h.seismicModerateProbPct} /\n%${h.seismicDesignProbPct}`,
-          h.floodProbPct > 0 ? `%${h.floodProbPct}\n(${h.floodDepthM} m)` : '%0\n(<0.05 m)',
+          floodCol,
           `${w245}°C /\n${w585}°C`,
           `${p245} /\n${p585}`,
           `${ws245} /\n${ws585}`,
           h.subsidenceCumulativeCm !== null ? `${h.subsidenceCumulativeCm} cm` : '-',
-          `${compLevel}\n(${compScore}/100)`,
+          riskCell,
         ];
       }),
       didParseCell: (hookData) => {
         if (hookData.section === 'body' && hookData.column.index === 7) {
-          const firstLine = String(hookData.cell.raw ?? '').split('\n')[0];
-          hookData.cell.styles.textColor = levelColor(firstLine);
+          const firstToken = String(hookData.cell.raw ?? '')
+            .split('\n')[0]
+            .split(' (')[0];
+          hookData.cell.styles.textColor = levelColor(firstToken);
           hookData.cell.styles.fontStyle = 'bold';
         }
       },
     });
 
     y = lastTableY(doc, y + 48) + 3;
-    y = ensureSpace(doc, y, 12);
+    y = ensureSpace(doc, y, 16);
     doc.setFont('Roboto', 'normal');
-    doc.setFontSize(7.4);
+    doc.setFontSize(7.3);
     doc.setTextColor(100, 116, 139);
     doc.text(
-      'Metodoloji: Deprem ve taşkın oranları Poisson dönüş periyodu aşılma olasılıklarıdır. İklim (1970–2000 referansına göre WorldClim CMIP6 EC-Earth3-Veg)',
+      'Metodoloji & Sınırlar: ESHM20 (~0.1°), EC JRC Nehir Taşkını (~1 km), WorldClim CMIP6 (~18 km), WRI Aqueduct 4.0 (havza), Copernicus DEM (~90 m).',
       14,
       y + 3
     );
     doc.text(
-      've Su Stresi (WRI Aqueduct 4.0 BAU/PES) değerleri 10–50 yıl ufuklarında TCFD / IFRS S2 (TSRS S2) senaryo projeksiyonlarını yansıtır.',
+      'Bu analiz bölgesel tarama ve TSRS S2 / ISO 14091 ön değerlendirmesi sunar; inşaat ruhsatı veya parsel mühendislik tasarımı yerine geçmez.',
       14,
       y + 7
     );
-    y += 13;
+    y += 14;
   }
 
-  // 5. 7 Günlük Risk Özeti
+  // Kuruma Özel Operasyonel Etki ve Öncelikli Uyum Aksiyonları
+  if (isCustomProfile && companyAssessment && companyAssessment.recommendations.length > 0) {
+    y = drawSectionHeading(
+      doc,
+      `${sectionNo++}. Tesisinize Özel Operasyonel Etki ve Uyum (Adaptation) Aksiyonları`,
+      y
+    );
+
+    autoTable(doc, {
+      startY: y,
+      margin: { left: 14, right: 14 },
+      theme: 'striped',
+      styles: {
+        font: 'Roboto',
+        fontSize: 7.8,
+        cellPadding: 2.3,
+        textColor: [30, 41, 59],
+      },
+      headStyles: {
+        font: 'Roboto',
+        fontStyle: 'bold',
+        fillColor: [15, 23, 42],
+        textColor: [255, 255, 255],
+      },
+      columnStyles: {
+        0: { cellWidth: 16, fontStyle: 'bold' },
+        1: { cellWidth: 36, fontStyle: 'bold' },
+        2: { cellWidth: 65 },
+        3: { cellWidth: 65 },
+      },
+      head: [['Öncelik', 'Risk Alanı', 'Operasyonel Etki', 'Önerilen Mühendislik / Yönetim Aksiyonu']],
+      body: companyAssessment.recommendations.map((r) => [r.priority, r.domain, r.impact, r.action]),
+      didParseCell: (hookData) => {
+        if (hookData.section === 'body' && hookData.column.index === 0) {
+          const val = String(hookData.cell.raw ?? '');
+          hookData.cell.styles.textColor =
+            val === 'Kritik' ? [185, 28, 28] : val === 'Yüksek' ? [194, 65, 12] : [4, 120, 87];
+        }
+      },
+    });
+    y = lastTableY(doc, y + 36) + 8;
+  }
+
+  // Kısa Dönem 7 Günlük Risk Özeti
   if (report?.riskBadges?.length) {
-    y = drawSectionHeading(doc, '4. Kısa Dönem 7 Günlük Çoklu Tehlike Risk Özeti', y);
+    y = drawSectionHeading(doc, `${sectionNo++}. Kısa Dönem 7 Günlük Çoklu Tehlike Risk Özeti`, y);
     autoTable(doc, {
       startY: y,
       margin: { left: 14, right: 14 },
@@ -496,7 +642,7 @@ export async function exportLocationRiskPdf({
 
   // 5. Hava Kalitesi (CAMS) & Nehir Taşkın Debisi (GloFAS)
   if (report?.airQuality || report?.flood) {
-    y = drawSectionHeading(doc, '5. Hava Kalitesi (Copernicus CAMS) ve Taşkın (GloFAS)', y);
+    y = drawSectionHeading(doc, `${sectionNo++}. Hava Kalitesi (Copernicus CAMS) ve Taşkın (GloFAS)`, y);
     const aq = report.airQuality;
     const fl = report.flood;
 
@@ -537,7 +683,7 @@ export async function exportLocationRiskPdf({
 
   // 6. 7 Günlük Hava Tahmini
   if (report?.daily?.length) {
-    y = drawSectionHeading(doc, '6. 7 Günlük Meteorolojik Tahmin (ECMWF / ICON)', y);
+    y = drawSectionHeading(doc, `${sectionNo++}. 7 Günlük Meteorolojik Tahmin (ECMWF / ICON)`, y);
     autoTable(doc, {
       startY: y,
       margin: { left: 14, right: 14 },
@@ -583,7 +729,7 @@ export async function exportLocationRiskPdf({
     .sort((a, b) => (b.q.properties.magnitude ?? 0) - (a.q.properties.magnitude ?? 0))
     .slice(0, 6);
 
-  y = drawSectionHeading(doc, '7. Yakın Çevre Son Depremler (150 km Yarıçap)', y);
+  y = drawSectionHeading(doc, `${sectionNo++}. Yakın Çevre Son Depremler (150 km Yarıçap)`, y);
 
   if (nearbyQuakes.length > 0) {
     autoTable(doc, {
@@ -634,7 +780,7 @@ export async function exportLocationRiskPdf({
   const portals = getPortalsForProvince(plate);
   const allPortals = [...portals.municipal, ...portals.national.slice(0, 3)];
   if (allPortals.length > 0) {
-    y = drawSectionHeading(doc, '8. İlgili Resmî Kurum ve İRAP Kaynakları', y);
+    y = drawSectionHeading(doc, `${sectionNo++}. İlgili Resmî Kurum ve İRAP Kaynakları`, y);
     autoTable(doc, {
       startY: y,
       margin: { left: 14, right: 14 },

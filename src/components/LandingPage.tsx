@@ -54,17 +54,17 @@ const FEATURE_CARDS = [
   },
   {
     icon: MapPin,
-    title: '1, 5, 10, 20 ve 50 Yıllık Konum Analizi',
+    title: 'Şirket Profili & 1–50 Yıllık Analiz',
     accent: 'text-amber-400 border-amber-500/30 bg-amber-500/10',
     description:
-      'Seçtiğiniz koordinat için kısa vadeli (7 günlük) tahminin yanında SSP2-4.5 ve SSP5-8.5 senaryolarıyla 1, 5, 10, 20 ve 50 yıllık deprem, taşkın, su stresi, ısınma ve zemin çökmesi projeksiyonları üretilir.',
+      'Sektörünüzü (kıyı oteli, tekstil/boyahane, sanayi, gıda, lojistik vb.), yapı dönemini ve su/soğutma hassasiyetini girin; ham tehlike ile tesise özel risk (kıyı SLR dahil) 1–50 yıl için ayrı hesaplansın.',
   },
   {
     icon: FileText,
-    title: 'TCFD / IFRS S2 Uyumlu PDF Raporu',
+    title: 'ISO 14091 / TSRS S2 PDF Raporu',
     accent: 'text-rose-400 border-rose-500/30 bg-rose-500/10',
     description:
-      'Tıkladığınız koordinat veya il için hem anlık hem de 1–50 yıllık çoklu-ufuk fiziksel risk matrisini, aktif katmanları, MGM uyarılarını ve yakın depremleri içeren Türkçe PDF raporu indirin.',
+      'Tıkladığınız koordinat ve şirket profiliniz için ham tehlike vs. kurumsal risk matrisini, kıyı/taşkın analizini ve mühendislik uyum aksiyonlarını içeren Türkçe PDF raporu indirin.',
   },
 ];
 

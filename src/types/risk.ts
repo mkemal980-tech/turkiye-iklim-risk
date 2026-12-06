@@ -250,6 +250,13 @@ export interface LongTermHorizonRow {
   waterLevel: Record<ClimateScenarioId, RiskLevel>;
   subsidenceCumulativeCm: number | null;
   subsidenceLevel: RiskLevel;
+  hazardScores: {
+    seismic: number;
+    flood: number;
+    climate: Record<ClimateScenarioId, number>;
+    water: Record<ClimateScenarioId, number>;
+    subsidence: number;
+  };
   compositeScore: Record<ClimateScenarioId, number>;
   compositeLevel: Record<ClimateScenarioId, RiskLevel>;
 }
@@ -280,4 +287,93 @@ export interface LongTermRiskProfile {
   };
   subsidenceAnnualCm: number | null;
   horizons: LongTermHorizonRow[];
+}
+
+export type SectorId =
+  | 'genel'
+  | 'turizm_otel'
+  | 'tekstil_boyahane'
+  | 'sanayi_osb'
+  | 'gida_tarim'
+  | 'lojistik_depo'
+  | 'enerji_altyapi'
+  | 'ticari_konut';
+
+export type BuildingEra = '2018_sonrasi' | '2000_2018' | '1999_oncesi' | 'bilinmiyor';
+export type SiteSetting = 'kiyi_seridi' | 'dere_ova' | 'ic_yuksek';
+export type DependencyLevel = 'dusuk' | 'orta' | 'yuksek';
+export type AdaptiveCapacityLevel = 'guclu' | 'kismi' | 'yok';
+
+export interface CompanyProfile {
+  isCustomized: boolean;
+  companyName: string;
+  facilityName: string;
+  sector: SectorId;
+  buildingEra: BuildingEra;
+  siteSetting: SiteSetting;
+  hasBasement: boolean;
+  waterDependency: DependencyLevel;
+  coolingDependency: DependencyLevel;
+  hasHazmat: boolean;
+  adaptiveCapacity: AdaptiveCapacityLevel;
+}
+
+export interface SectorWeights {
+  seismic: number;
+  flood: number;
+  climate: number;
+  water: number;
+  subsidence: number;
+}
+
+export interface CoastalFloodEvaluation {
+  applicable: boolean;
+  status: 'ok' | 'unknown-elevation' | 'not-coastal';
+  elevationM: number | null;
+  slrM: number;
+  score: number | null;
+  label: string;
+}
+
+export interface TailoredHorizonRow {
+  horizonYears: HorizonYears;
+  targetYear: number;
+  rawCompositeScore: Record<ClimateScenarioId, number>;
+  rawCompositeLevel: Record<ClimateScenarioId, RiskLevel>;
+  adjustedCompositeScore: Record<ClimateScenarioId, number>;
+  adjustedCompositeLevel: Record<ClimateScenarioId, RiskLevel>;
+  adjustedHazards: {
+    seismic: number;
+    flood: number;
+    climate: Record<ClimateScenarioId, number>;
+    water: Record<ClimateScenarioId, number>;
+    subsidence: number;
+  };
+  coastal: Record<ClimateScenarioId, CoastalFloodEvaluation>;
+  dominantHazard: Record<ClimateScenarioId, string>;
+}
+
+export interface TailoredRecommendation {
+  id: string;
+  priority: 'Kritik' | 'Yüksek' | 'Orta';
+  domain: string;
+  impact: string;
+  action: string;
+}
+
+export interface CompanyRiskAssessment {
+  profile: CompanyProfile;
+  sectorLabel: string;
+  weights: SectorWeights;
+  multipliers: {
+    seismic: number;
+    flood: number;
+    climate: number;
+    water: number;
+    subsidence: number;
+    adaptive: number;
+  };
+  elevationM: number | null;
+  horizons: TailoredHorizonRow[];
+  recommendations: TailoredRecommendation[];
 }

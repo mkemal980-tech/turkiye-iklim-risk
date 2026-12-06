@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  Building2,
   ChevronLeft,
   ChevronRight,
   GitBranch,
@@ -16,8 +17,9 @@ import {
 } from 'lucide-react';
 import { CATEGORY_LABELS, RISK_LAYERS } from '../data/layers';
 import { searchProvinces } from '../data/turkeyProvinces';
+import { SECTOR_PROFILES } from '../lib/companyRiskAssessment';
 import { WorkcaseUser } from '../lib/workcaseAuth';
-import { LiveFeedsState, ProvinceRecord, RiskLayerConfig } from '../types/risk';
+import { CompanyProfile, LiveFeedsState, ProvinceRecord, RiskLayerConfig } from '../types/risk';
 
 interface SidebarProps {
   liveFeeds: LiveFeedsState;
@@ -35,6 +37,8 @@ interface SidebarProps {
   onPickCoordinate: (lat: number, lon: number, label?: string) => void;
   onOpenSources: () => void;
   user?: WorkcaseUser | null;
+  companyProfile?: CompanyProfile;
+  onOpenCompanyProfile?: () => void;
   onOpenLanding?: () => void;
   onLogout?: () => void;
 }
@@ -64,6 +68,8 @@ export function Sidebar({
   onPickCoordinate,
   onOpenSources,
   user,
+  companyProfile,
+  onOpenCompanyProfile,
   onOpenLanding,
   onLogout,
 }: SidebarProps) {
@@ -187,6 +193,44 @@ export function Sidebar({
           </div>
         )}
       </div>
+
+      {/* Company / Facility Profile Bar */}
+      {companyProfile && onOpenCompanyProfile && (
+        <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-900/50 px-4 py-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <Building2
+              className={`h-3.5 w-3.5 shrink-0 ${
+                companyProfile.isCustomized ? 'text-emerald-400' : 'text-slate-400'
+              }`}
+            />
+            <div className="min-w-0">
+              <div className="truncate text-[11px] font-semibold text-slate-200">
+                {companyProfile.isCustomized
+                  ? companyProfile.companyName || SECTOR_PROFILES[companyProfile.sector].label
+                  : 'Genel Konum Profili'}
+              </div>
+              <div className="truncate text-[9.5px] text-slate-400">
+                {companyProfile.isCustomized
+                  ? `${SECTOR_PROFILES[companyProfile.sector].label}${
+                      companyProfile.facilityName ? ` • ${companyProfile.facilityName}` : ''
+                    }`
+                  : 'Sektör & kırılganlık bilgisi ekleyin'}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenCompanyProfile}
+            className={`shrink-0 rounded-lg border px-2.5 py-1 text-[10px] font-semibold transition ${
+              companyProfile.isCustomized
+                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                : 'border-sky-500/40 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25'
+            }`}
+          >
+            {companyProfile.isCustomized ? 'Düzenle' : 'Tesis Seç'}
+          </button>
+        </div>
+      )}
 
       {/* Live Feeds Strip */}
       <div className="border-b border-slate-800/80 px-4 py-2.5">

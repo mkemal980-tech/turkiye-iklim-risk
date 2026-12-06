@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { CompanyProfileModal } from './components/CompanyProfileModal';
 import { LandingPage } from './components/LandingPage';
 import { LocationRiskPanel } from './components/LocationRiskPanel';
 import { MapView } from './components/MapView';
@@ -6,12 +7,14 @@ import { Sidebar } from './components/Sidebar';
 import { SourcesModal } from './components/SourcesModal';
 import { findNearestProvince } from './data/turkeyProvinces';
 import { readCogPixelAt } from './lib/cogReader';
+import { loadCompanyProfile, saveCompanyProfile } from './lib/companyRiskAssessment';
 import { loadStaticLiveFeeds, refreshEarthquakesLiveFromBrowser } from './lib/liveEvents';
 import { computeLongTermRiskProfile } from './lib/longTermRisk';
 import { fetchOpenMeteoPlaceReport } from './lib/openMeteo';
 import { fetchCurrentUser, logoutWorkcase, WorkcaseUser } from './lib/workcaseAuth';
 import {
   CogReadResult,
+  CompanyProfile,
   LiveFeedsState,
   LongTermRiskProfile,
   PlaceOpenMeteoReport,
@@ -68,6 +71,8 @@ export default function App() {
   const [cogResult, setCogResult] = useState<CogReadResult | null>(null);
   const [vectorInspectResult, setVectorInspectResult] = useState<CogReadResult | null>(null);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [companyProfile, setCompanyProfile] = useState<CompanyProfile>(() => loadCompanyProfile());
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const longTermSeqRef = useRef(0);
@@ -224,6 +229,8 @@ export default function App() {
         onPickCoordinate={(lat, lon, label) => inspectLocation(lat, lon, label, undefined, 9.2)}
         onOpenSources={() => setSourcesOpen(true)}
         user={user}
+        companyProfile={companyProfile}
+        onOpenCompanyProfile={() => setProfileModalOpen(true)}
         onOpenLanding={() => setView('landing')}
         onLogout={handleLogout}
       />
@@ -237,6 +244,8 @@ export default function App() {
           error={reportError}
           longTermProfile={longTermProfile}
           longTermLoading={longTermLoading}
+          companyProfile={companyProfile}
+          onOpenCompanyProfile={() => setProfileModalOpen(true)}
           cogResult={cogResult ?? vectorInspectResult}
           user={user}
           onClose={() => {
@@ -246,6 +255,16 @@ export default function App() {
           }}
         />
       )}
+
+      <CompanyProfileModal
+        open={profileModalOpen}
+        profile={companyProfile}
+        onSave={(next) => {
+          setCompanyProfile(next);
+          saveCompanyProfile(next);
+        }}
+        onClose={() => setProfileModalOpen(false)}
+      />
 
       <SourcesModal open={sourcesOpen} onClose={() => setSourcesOpen(false)} />
     </div>

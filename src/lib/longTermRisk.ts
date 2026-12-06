@@ -564,6 +564,19 @@ export async function computeLongTermRiskProfile(
       },
       subsidenceCumulativeCm,
       subsidenceLevel,
+      hazardScores: {
+        seismic: seismicScore,
+        flood: floodScore,
+        climate: {
+          ssp245: climateScore245,
+          ssp585: climateScore585,
+        },
+        water: {
+          ssp245: wsScore245,
+          ssp585: wsScore585,
+        },
+        subsidence: subScore,
+      },
       compositeScore: {
         ssp245: composite245,
         ssp585: composite585,
