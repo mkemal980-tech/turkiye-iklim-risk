@@ -1,0 +1,62 @@
+name: Sunucuya yayınla
+
+# main dalına her gönderimde sunucuda kodu çeker ve konteyneri yeniden derler.
+# Gerekli depo gizli değişkenleri (Settings → Secrets and variables → Actions):
+#   DEPLOY_HOST      sunucu IP adresi
+#   DEPLOY_USER      SSH kullanıcısı (ör. root)
+#   DEPLOY_PASSWORD  SSH parolası  — ya da onun yerine —  DEPLOY_KEY (özel SSH anahtarı)
+#   DEPLOY_PORT      (isteğe bağlı, varsayılan 22)
+#   DEPLOY_PATH      (isteğe bağlı) sunucudaki proje klasörü; verilmezse
+#                    çalışan iklim-web konteynerinden otomatik bulunur.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: SSH ile sunucuda yayınla
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          password: ${{ secrets.DEPLOY_PASSWORD }}
+          key: ${{ secrets.DEPLOY_KEY }}
+          port: ${{ secrets.DEPLOY_PORT || 22 }}
+          envs: DEPLOY_PATH
+          command_timeout: 15m
+          script: |
+            set -euo pipefail
+
+            DIR="${DEPLOY_PATH:-}"
+            if [ -z "$DIR" ]; then
+              DIR="$(docker inspect iklim-web --format '{{ index .Config.Labels "com.docker.compose.project.working_dir" }}' 2>/dev/null || true)"
+            fi
+            if [ -z "$DIR" ]; then
+              for f in $(find / -xdev -maxdepth 5 -name docker-compose.yml -not -path '/proc/*' 2>/dev/null); do
+                if grep -q 'container_name: iklim-web' "$f"; then DIR="$(dirname "$f")"; break; fi
+              done
+            fi
+            if [ -z "$DIR" ] || [ ! -d "$DIR/.git" ]; then
+              echo "Proje klasörü bulunamadı. DEPLOY_PATH gizli değişkenini ayarlayın." >&2
+              exit 1
+            fi
+
+            echo "Proje klasörü: $DIR"
+            cd "$DIR"
+            git fetch origin main
+            git pull --ff-only origin main
+            echo "Yayınlanan commit: $(git rev-parse --short HEAD)"
+            docker compose up -d --build
+            docker image prune -f >/dev/null || true
+            docker compose ps
