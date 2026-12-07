@@ -1,22 +1,5 @@
 import { FormEvent, useRef, useState } from 'react';
-import {
-  Activity,
-  ArrowRight,
-  CheckCircle2,
-  Droplets,
-  ExternalLink,
-  FileText,
-  Flame,
-  Globe2,
-  Layers,
-  Lock,
-  LogOut,
-  MapPin,
-  ShieldAlert,
-  Sparkles,
-  UserCheck,
-  UserPlus,
-} from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, LogOut } from 'lucide-react';
 import { CATEGORY_LABELS, RISK_LAYERS } from '../data/layers';
 import {
   loginWithWorkcase,
@@ -38,34 +21,44 @@ interface LandingPageProps {
   onLogout: () => void;
 }
 
-const FEATURE_CARDS = [
+const SCOPE_ITEMS = [
   {
-    icon: Activity,
-    title: 'Canlı Afet & Meteoroloji Takibi',
-    accent: 'text-[#12826b] border-[#18b495]/25 bg-[#18b495]/10',
+    title: 'Canlı gözlem',
     description:
-      'AFAD, Kandilli (KOERİ) ve EMSC son depremleri, MGM MeteoUYARI il bazlı sarı/turuncu/kırmızı hava alarmları, 300+ ÇŞİDB SİM hava kalitesi istasyonu ve 60+ il baraj doluluğu tek ekranda toplanır.',
+      'AFAD, Kandilli ve EMSC depremleri; MGM il bazlı meteorolojik uyarılar; ÇŞİDB hava kalitesi istasyonları ve il baraj doluluk oranları.',
   },
   {
-    icon: Layers,
-    title: '13 Bilimsel Risk & İklim Katmanı',
-    accent: 'text-[#190a2d] border-[#261242]/15 bg-[#f4f2f8]',
+    title: 'Tehlike ve iklim katmanları',
     description:
-      'ESHM20 deprem tehlikesi (PGA), 908 diri fay segmenti, WRI Aqueduct 4.0 su stresi, 100 yıllık taşkın derinliği, CMIP6 2050 ısınma projeksiyonu, Copernicus EFFIS yangın indeksi ve zemin çökmesi.',
+      'ESHM20 deprem tehlikesi, diri fay segmentleri, WRI Aqueduct su stresi, 100 yıllık taşkın derinliği, CMIP6 ısınma projeksiyonu, yangın indeksi ve zemin çökmesi.',
   },
   {
-    icon: MapPin,
-    title: 'Şirket Profili & Risk-Fırsat (1–50 Yıl)',
-    accent: 'text-amber-700 border-amber-500/25 bg-amber-50',
+    title: 'Tesise özel değerlendirme',
     description:
-      'Sektörünüzü, yapı dönemini ve su/soğutma hassasiyetini girin; ham tehlike, kıyı SLR dahil tesise özel risk, finansal EAL/PML kayıp bandı ve TSRS S2 fırsatları hesaplansın.',
+      'Sektör, yapı dönemi ve su/soğutma bağımlılığına göre 1–50 yıllık risk, kıyı ve deniz seviyesi etkisi, EAL/PML finansal kayıp bandı ve TSRS S2 fırsatları.',
   },
   {
-    icon: FileText,
-    title: 'TSRS S2 Risk & Fırsat PDF Raporu',
-    accent: 'text-rose-700 border-rose-500/25 bg-rose-50',
+    title: 'Raporlama',
     description:
-      'Seçilen konum ve şirket profiliniz için 1–50 yıllık risk matrisi, finansal EAL/PML analizi, iklim fırsatları ve mühendislik uyum aksiyonlarını içeren Türkçe PDF raporu indirin.',
+      'Seçilen nokta için risk matrisi, finansal analiz ve uyum aksiyonlarını içeren, ISO 14091 ve TSRS S2 yapısına uygun Türkçe PDF rapor.',
+  },
+];
+
+const STEPS = [
+  {
+    title: 'Oturum açın',
+    description:
+      'workcaselab.com.tr hesabınızla giriş yapın. Hesabınız yoksa e-posta adresinize doğrulama bağlantısı isteyin.',
+  },
+  {
+    title: 'Konumu ve profili belirleyin',
+    description:
+      'Haritada bir noktaya tıklayın ya da il arayın. İsterseniz sektör ve finansal bilgilerle tesis profili ekleyin.',
+  },
+  {
+    title: 'Raporu indirin',
+    description:
+      'Konum panelinden PDF raporu indirin: çok ufuklu risk matrisi, finansal etki ve öncelikli aksiyonlar.',
   },
 ];
 
@@ -77,6 +70,9 @@ const CATEGORIES: RiskLayerConfig['category'][] = [
   'fire',
   'terrain',
 ];
+
+const inputClass =
+  'mt-1.5 w-full rounded-lg border border-white/12 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder-white/30 outline-none transition focus:border-rg-sky/70 focus:bg-white/[0.06] focus:ring-2 focus:ring-rg-sky/20';
 
 export function LandingPage({
   user,
@@ -98,9 +94,13 @@ export function LandingPage({
   const loginEmailRef = useRef<HTMLInputElement | null>(null);
   const signupEmailRef = useRef<HTMLInputElement | null>(null);
 
-  const scrollToAuth = (tab: 'login' | 'signup') => {
+  const switchTab = (tab: 'login' | 'signup') => {
     setAuthTab(tab);
     setError(null);
+  };
+
+  const scrollToAuth = (tab: 'login' | 'signup') => {
+    switchTab(tab);
     authCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     window.setTimeout(() => {
       if (tab === 'login') loginEmailRef.current?.focus();
@@ -149,287 +149,244 @@ export function LandingPage({
   const airCount = liveFeeds.airStations.features.length || 324;
   const damCount = liveFeeds.dams.features.length || 66;
 
-  return (
-    <div className="min-h-screen bg-[#fcfbff] text-[#190a2d]">
-      {/* Subtle Criora-style Top Ambient Wash */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-48 left-1/3 h-[420px] w-[560px] rounded-full bg-[#ede9fe]/60 blur-3xl" />
-        <div className="absolute top-1/4 right-1/6 h-80 w-80 rounded-full bg-[#18b495]/8 blur-3xl" />
-      </div>
+  const kpis = [
+    { value: String(activeLayerCount), label: 'Veri katmanı' },
+    { value: '908', label: 'Diri fay segmenti' },
+    { value: String(airCount), label: 'Hava kalitesi istasyonu' },
+    { value: String(damCount), label: 'İlde baraj doluluğu' },
+  ];
 
-      {/* Criora Glass Top Navigation Bar */}
-      <header className="glass-bar sticky top-0 z-30 h-[52px]">
-        <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#190a2d] text-white shadow-sm">
-              <Globe2 className="h-4 w-4" />
-            </div>
-            <div className="flex items-baseline gap-2.5">
-              <span className="text-sm font-bold tracking-tight text-[#190a2d]">
+  return (
+    <div className="rg-landing min-h-screen bg-rg-paper text-rg-navy">
+      {/* ── Üst bölüm: koyu lacivert ─────────────────────────────── */}
+      <div className="relative overflow-hidden bg-rg-navy text-white">
+        {/* İnce koordinat ızgarası: haritacılık hissi, dekoratif gradyan yerine */}
+        <div className="rg-grid pointer-events-none absolute inset-0" aria-hidden="true" />
+
+        <header className="relative z-10 border-b border-white/8">
+          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-4 sm:px-6">
+            <a href="#" className="flex items-baseline gap-2.5">
+              <span className="text-[17px] font-semibold tracking-tight text-white">İklim Riski</span>
+              <span className="rg-mono text-[10px] font-medium tracking-[0.18em] text-rg-sky/70">
                 WORKCASE LAB
               </span>
-              <span className="hidden text-[11px] font-medium tracking-[0.08em] text-[#5c6b8a] sm:inline-block">
-                İKLİM & AFET RİSKİ
-              </span>
+            </a>
+
+            <nav className="hidden items-center gap-8 text-[13px] text-white/60 md:flex">
+              <a href="#kapsam" className="transition hover:text-white">
+                Kapsam
+              </a>
+              <a href="#katmanlar" className="transition hover:text-white">
+                Veri katmanları
+              </a>
+              <a href="#yontem" className="transition hover:text-white">
+                Yöntem
+              </a>
+            </nav>
+
+            <div className="flex items-center gap-2">
+              {user ? (
+                <>
+                  <span className="hidden max-w-[200px] truncate text-xs text-white/50 lg:inline">
+                    {user.email}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onEnterMap}
+                    className="rg-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-[13px]"
+                  >
+                    Haritaya geç
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onLogout}
+                    title="Oturumu kapat"
+                    aria-label="Oturumu kapat"
+                    className="rounded-full p-2 text-white/50 transition hover:bg-white/8 hover:text-white"
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => scrollToAuth('signup')}
+                    className="hidden px-3 py-2 text-[13px] text-white/70 transition hover:text-white sm:inline"
+                  >
+                    Hesap oluştur
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollToAuth('login')}
+                    className="rg-btn-primary px-4 py-2 text-[13px]"
+                  >
+                    Giriş yap
+                  </button>
+                </>
+              )}
             </div>
           </div>
+        </header>
 
-          <nav className="hidden items-center gap-6 text-[13px] font-medium text-[#5c6b8a] md:flex">
-            <a href="#ozellikler" className="transition hover:text-[#190a2d]">
-              Ne İşe Yarar?
-            </a>
-            <a href="#katmanlar" className="transition hover:text-[#190a2d]">
-              Risk Katmanları
-            </a>
-            <a href="#nasil-calisir" className="transition hover:text-[#190a2d]">
-              Nasıl Çalışır?
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-2">
-            {user ? (
-              <>
-                <span className="hidden max-w-[190px] truncate rounded-lg border border-[#261242]/12 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-[#5c6b8a] sm:inline-block">
-                  {user.email}
-                </span>
-                <button
-                  type="button"
-                  onClick={onEnterMap}
-                  className="criora-primary-btn inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold"
-                >
-                  <span>Haritaya Geç</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  title="Çıkış Yap"
-                  className="map-control inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-[#5c6b8a] hover:text-[#190a2d]"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => scrollToAuth('login')}
-                  className="map-control px-3 py-1.5 text-xs font-semibold text-[#190a2d]"
-                >
-                  Giriş Yap
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollToAuth('signup')}
-                  className="criora-primary-btn rounded-lg px-3.5 py-1.5 text-xs font-semibold"
-                >
-                  Kayıt Ol
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="relative z-10 mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
-        {/* Hero */}
-        <section className="grid items-start gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
+        <section className="relative z-10 mx-auto grid max-w-6xl items-start gap-12 px-4 pb-20 pt-14 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16 lg:pb-24 lg:pt-20">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#18b495]/30 bg-[#18b495]/10 px-3 py-1 text-xs font-semibold text-[#12826b]">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>WorkCase Lab Üyelerine Özel Açık Veri Platformu</span>
-            </div>
-
-            <h1 className="mt-4 text-3xl font-bold tracking-[-0.03em] text-[#190a2d] sm:text-4xl lg:text-[42px] lg:leading-[1.12]">
-              Türkiye’nin Canlı Afet, İklim ve Çevre Risk Haritası
-            </h1>
-
-            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#5c6b8a] sm:text-base">
-              Türkiye’nin <strong className="text-[#190a2d]">81 ili</strong> ve haritada
-              seçeceğiniz her koordinat için canlı deprem, diri fay hatları, MGM MeteoUYARI
-              alarmları, il baraj doluluk oranları ve hava kalitesinin yanı sıra{' '}
-              <strong className="text-[#12826b]">1, 5, 10, 20 ve 50 yıllık</strong> uzun dönemli
-              iklim, taşkın, su stresi ve sismik risk projeksiyonlarını inceleyin; tek tıkla{' '}
-              <strong className="text-[#190a2d]">Türkçe PDF Risk & Fırsat Raporu</strong> indirin.
+            <p className="rg-mono text-[11px] font-medium tracking-[0.16em] text-rg-sky/80">
+              AÇIK VERİ · 81 İL · 1–50 YIL UFUK
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+            <h1 className="mt-5 text-[34px] font-semibold leading-[1.08] tracking-[-0.025em] text-white sm:text-[44px] lg:text-[52px]">
+              Türkiye için afet ve iklim riski, tek haritada.
+            </h1>
+
+            <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-white/65 sm:text-base">
+              Canlı deprem ve meteorolojik uyarıları, diri fayları, baraj doluluğunu ve hava
+              kalitesini izleyin. Seçtiğiniz nokta için taşkın, su stresi, ısınma ve deprem
+              riskini 1 ile 50 yıl arasında inceleyin; sonucu Türkçe PDF rapor olarak alın.
+            </p>
+
+            <div className="mt-9 flex flex-wrap items-center gap-3">
               {user ? (
                 <button
                   type="button"
                   onClick={onEnterMap}
-                  className="criora-primary-btn inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
+                  className="rg-btn-primary inline-flex items-center gap-2 px-6 py-3 text-sm"
                 >
-                  <span>İnteraktif Risk Haritasını Aç</span>
+                  Risk haritasını aç
                   <ArrowRight className="h-4 w-4" />
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => scrollToAuth('login')}
-                  className="criora-primary-btn inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
+                  className="rg-btn-primary inline-flex items-center gap-2 px-6 py-3 text-sm"
                 >
-                  <Lock className="h-4 w-4" />
-                  <span>Giriş Yap ve Haritayı Aç</span>
+                  Giriş yap ve haritayı aç
+                  <ArrowRight className="h-4 w-4" />
                 </button>
               )}
-
               <a
                 href={WORKCASE_SIGNUP_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="map-control inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-[#190a2d]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-5 py-3 text-sm text-white/85 transition hover:border-white/30 hover:text-white"
               >
-                <span>workcaselab.com.tr’ye Kayıt Ol</span>
-                <ExternalLink className="h-4 w-4 text-[#5c6b8a]" />
+                workcaselab.com.tr’de hesap aç
+                <ArrowUpRight className="h-4 w-4 text-white/50" />
               </a>
             </div>
 
-            {/* Criora Atlas Style Borderless Tabular KPI Strip */}
-            <div className="mt-9 grid grid-cols-2 gap-6 border-t border-[#261242]/10 pt-6 sm:grid-cols-4">
-              <div>
-                <div className="tabular-nums text-2xl font-bold tracking-tight text-[#190a2d]">
-                  {activeLayerCount}
+            <dl className="mt-14 grid grid-cols-2 border-t border-white/10 sm:grid-cols-4">
+              {kpis.map((k, i) => (
+                <div
+                  key={k.label}
+                  className={`pt-5 pr-4 ${i > 0 ? 'sm:border-l sm:border-white/10 sm:pl-5' : ''} ${
+                    i % 2 === 1 ? 'border-l border-white/10 pl-5' : ''
+                  }`}
+                >
+                  <dd className="rg-mono text-[26px] font-medium tabular-nums tracking-tight text-white">
+                    {k.value}
+                  </dd>
+                  <dt className="mt-1 text-xs text-white/50">{k.label}</dt>
                 </div>
-                <div className="mt-0.5 text-xs font-medium text-[#5c6b8a]">Aktif Veri Katmanı</div>
-              </div>
-              <div>
-                <div className="tabular-nums text-2xl font-bold tracking-tight text-rose-600">
-                  908
-                </div>
-                <div className="mt-0.5 text-xs font-medium text-[#5c6b8a]">Diri Fay Segmenti</div>
-              </div>
-              <div>
-                <div className="tabular-nums text-2xl font-bold tracking-tight text-[#12826b]">
-                  {airCount}
-                </div>
-                <div className="mt-0.5 text-xs font-medium text-[#5c6b8a]">
-                  Ulusal Hava İstasyonu
-                </div>
-              </div>
-              <div>
-                <div className="tabular-nums text-2xl font-bold tracking-tight text-[#190a2d]">
-                  {damCount} İl
-                </div>
-                <div className="mt-0.5 text-xs font-medium text-[#5c6b8a]">Baraj Doluluk Akışı</div>
-              </div>
-            </div>
+              ))}
+            </dl>
           </div>
 
-          {/* Auth / Access Card (Criora Floating Panel Style) */}
-          <div id="auth-panel" ref={authCardRef} className="map-panel p-6">
+          {/* Erişim kartı */}
+          <div
+            id="auth-panel"
+            ref={authCardRef}
+            className="rounded-2xl border border-white/10 bg-[#111a30]/90 p-7 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.8)] backdrop-blur"
+          >
             {authLoading ? (
-              <div className="space-y-4 py-6">
-                <div className="h-6 w-48 animate-pulse rounded-lg bg-[#f4f2f8]" />
-                <div className="h-10 animate-pulse rounded-xl bg-[#f4f2f8]" />
-                <div className="h-10 animate-pulse rounded-xl bg-[#f4f2f8]" />
-                <div className="h-11 animate-pulse rounded-xl bg-[#f4f2f8]" />
+              <div className="space-y-4 py-4" aria-busy="true">
+                <div className="h-5 w-40 animate-pulse rounded bg-white/8" />
+                <div className="h-10 animate-pulse rounded-lg bg-white/6" />
+                <div className="h-10 animate-pulse rounded-lg bg-white/6" />
+                <div className="h-11 animate-pulse rounded-full bg-white/8" />
               </div>
             ) : user ? (
-              <div className="space-y-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 rounded-full border border-[#18b495]/30 bg-[#18b495]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#12826b]">
-                      <UserCheck className="h-3.5 w-3.5" />
-                      <span>Oturumunuz Açık</span>
-                    </div>
-                    <h2 className="mt-2.5 text-lg font-bold text-[#190a2d]">Hoş geldiniz</h2>
-                    <p className="mt-0.5 text-xs text-[#5c6b8a]">{user.email}</p>
-                  </div>
-                </div>
+              <div>
+                <p className="rg-mono text-[10px] tracking-[0.16em] text-rg-sky/70">OTURUM AÇIK</p>
+                <h2 className="mt-2 text-xl font-semibold text-white">Hoş geldiniz</h2>
+                <p className="mt-1 truncate text-sm text-white/50">{user.email}</p>
 
-                <ul className="space-y-2 rounded-xl border border-[#261242]/10 bg-[#f8f7fc] p-3.5 text-xs text-[#190a2d]">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#18b495]" />
-                    <span>13 aktif afet, iklim, su ve çevre katmanına tam erişim</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#18b495]" />
-                    <span>Şirket profili & 1–50 yıllık finansal EAL/PML risk-fırsat motoru</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#18b495]" />
-                    <span>Tıklanan her konum için indirilebilir Türkçe PDF raporu</span>
-                  </li>
+                <ul className="mt-6 space-y-3 border-y border-white/8 py-5 text-sm text-white/75">
+                  {[
+                    `${activeLayerCount} afet, iklim, su ve çevre katmanına erişim`,
+                    'Tesis profili ve 1–50 yıllık EAL/PML değerlendirmesi',
+                    'Her konum için Türkçe PDF rapor',
+                  ].map((t) => (
+                    <li key={t} className="flex gap-2.5">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-rg-sky" />
+                      <span>{t}</span>
+                    </li>
+                  ))}
                 </ul>
 
-                <div className="space-y-2.5">
-                  <button
-                    type="button"
-                    onClick={onEnterMap}
-                    className="criora-primary-btn flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold"
-                  >
-                    <span>Haritayı Başlat</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onLogout}
-                    className="map-control flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-[#5c6b8a] hover:text-[#190a2d]"
-                  >
-                    <LogOut className="h-3.5 w-3.5" />
-                    <span>Oturumu Kapat</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={onEnterMap}
+                  className="rg-btn-primary mt-6 flex w-full items-center justify-center gap-2 px-4 py-3 text-sm"
+                >
+                  Haritayı başlat
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="mt-3 w-full py-2 text-xs text-white/45 transition hover:text-white/80"
+                >
+                  Oturumu kapat
+                </button>
               </div>
             ) : (
               <div>
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-base font-bold text-[#190a2d]">WorkCase Lab Hesap Erişimi</h2>
-                    <p className="mt-0.5 text-xs text-[#5c6b8a]">
-                      Haritaya girmek için workcaselab.com.tr üyeliğiniz gereklidir.
-                    </p>
-                  </div>
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f4f2f8] text-[#190a2d]">
-                    <Lock className="h-4 w-4" />
-                  </div>
-                </div>
+                <h2 className="text-lg font-semibold text-white">Haritaya erişim</h2>
+                <p className="mt-1 text-[13px] leading-relaxed text-white/50">
+                  workcaselab.com.tr hesabınızla giriş yapın.
+                </p>
 
-                {/* Criora Segmented Control Tabs */}
-                <div className="segments mt-4 grid grid-cols-2 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthTab('login');
-                      setError(null);
-                    }}
-                    className={`py-2 font-semibold transition ${
-                      authTab === 'login'
-                        ? 'segment-active'
-                        : 'text-[#5c6b8a] hover:text-[#190a2d]'
-                    }`}
-                  >
-                    Giriş Yap
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthTab('signup');
-                      setError(null);
-                    }}
-                    className={`py-2 font-semibold transition ${
-                      authTab === 'signup'
-                        ? 'segment-active'
-                        : 'text-[#5c6b8a] hover:text-[#190a2d]'
-                    }`}
-                  >
-                    Kayıt Ol
-                  </button>
+                <div className="mt-6 flex gap-6 border-b border-white/10 text-sm" role="tablist">
+                  {(
+                    [
+                      ['login', 'Giriş yap'],
+                      ['signup', 'Hesap oluştur'],
+                    ] as const
+                  ).map(([tab, label]) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      role="tab"
+                      aria-selected={authTab === tab}
+                      onClick={() => switchTab(tab)}
+                      className={`-mb-px border-b-2 pb-2.5 transition ${
+                        authTab === tab
+                          ? 'border-rg-sky font-medium text-white'
+                          : 'border-transparent text-white/45 hover:text-white/75'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
 
                 {error && (
-                  <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700">
+                  <div
+                    role="alert"
+                    className="mt-5 rounded-lg border border-red-400/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-200"
+                  >
                     {error}
                   </div>
                 )}
 
                 {authTab === 'login' ? (
-                  <form onSubmit={handleLoginSubmit} className="mt-4 space-y-3.5">
+                  <form onSubmit={handleLoginSubmit} className="mt-5 space-y-4">
                     <div>
-                      <label htmlFor="login-email" className="block text-xs font-medium text-[#190a2d]">
-                        E-posta Adresi
+                      <label htmlFor="login-email" className="block text-xs text-white/60">
+                        E-posta
                       </label>
                       <input
                         ref={loginEmailRef}
@@ -439,24 +396,21 @@ export function LandingPage({
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="ornek@kurum.com"
-                        className="mt-1.5 w-full rounded-xl border border-[#261242]/15 bg-[#fcfbff] px-3.5 py-2.5 text-sm text-[#190a2d] placeholder-[#5c6b8a]/60 outline-none focus:border-[#18b495] focus:ring-2 focus:ring-[#18b495]/20"
+                        placeholder="ad@kurum.com.tr"
+                        className={inputClass}
                       />
                     </div>
 
                     <div>
                       <div className="flex items-center justify-between">
-                        <label
-                          htmlFor="login-password"
-                          className="block text-xs font-medium text-[#190a2d]"
-                        >
+                        <label htmlFor="login-password" className="block text-xs text-white/60">
                           Parola
                         </label>
                         <a
                           href={WORKCASE_FORGOT_URL}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-[11px] font-medium text-[#12826b] hover:underline"
+                          className="text-xs text-rg-sky/80 transition hover:text-rg-sky"
                         >
                           Parolamı unuttum
                         </a>
@@ -468,53 +422,39 @@ export function LandingPage({
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••••••••"
-                        className="mt-1.5 w-full rounded-xl border border-[#261242]/15 bg-[#fcfbff] px-3.5 py-2.5 text-sm text-[#190a2d] placeholder-[#5c6b8a]/60 outline-none focus:border-[#18b495] focus:ring-2 focus:ring-[#18b495]/20"
+                        className={inputClass}
                       />
                     </div>
 
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="criora-primary-btn flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
+                      className="rg-btn-primary mt-2 flex w-full items-center justify-center gap-2 px-4 py-3 text-sm disabled:opacity-60"
                     >
-                      <span>{submitting ? 'Giriş Yapılıyor...' : 'Giriş Yap ve Haritayı Aç'}</span>
-                      <ArrowRight className="h-4 w-4" />
+                      {submitting ? 'Giriş yapılıyor…' : 'Giriş yap'}
+                      {!submitting && <ArrowRight className="h-4 w-4" />}
                     </button>
-
-                    <p className="text-center text-[11px] text-[#5c6b8a]">
-                      Henüz hesabınız yok mu?{' '}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAuthTab('signup');
-                          setError(null);
-                        }}
-                        className="font-semibold text-[#12826b] hover:underline"
-                      >
-                        workcaselab.com.tr’ye kayıt olun
-                      </button>
-                    </p>
                   </form>
                 ) : (
-                  <form onSubmit={handleSignupSubmit} className="mt-4 space-y-3.5">
-                    <p className="rounded-xl border border-[#261242]/10 bg-[#f8f7fc] p-3 text-xs leading-relaxed text-[#5c6b8a]">
-                      E-posta adresinizi girin; <strong className="text-[#190a2d]">workcaselab.com.tr</strong>{' '}
-                      üzerinden resmi hesap doğrulama bağlantısı adresinize gönderilsin. Kaydı
-                      tamamladıktan sonra aynı bilgilerle buraya giriş yapabilirsiniz.
+                  <form onSubmit={handleSignupSubmit} className="mt-5 space-y-4">
+                    <p className="text-[13px] leading-relaxed text-white/55">
+                      E-posta adresinize workcaselab.com.tr doğrulama bağlantısı gönderilir.
+                      Parolanızı belirledikten sonra aynı bilgilerle giriş yapabilirsiniz.
                     </p>
 
                     {signupSuccess && (
-                      <div className="rounded-xl border border-[#18b495]/40 bg-[#18b495]/10 p-3 text-xs leading-relaxed text-[#12826b]">
-                        Doğrulama bağlantısı e-posta adresinize gönderildi. E-postadaki bağlantıdan
-                        parolanızı belirledikten sonra <strong>Giriş Yap</strong> sekmesinden
-                        haritayı açabilirsiniz.
+                      <div
+                        role="status"
+                        className="rounded-lg border border-rg-sky/30 bg-rg-sky/10 px-3.5 py-2.5 text-xs leading-relaxed text-rg-sky"
+                      >
+                        Doğrulama bağlantısı gönderildi. E-postadaki bağlantıdan parolanızı
+                        belirleyip Giriş yap sekmesine dönün.
                       </div>
                     )}
 
                     <div>
-                      <label htmlFor="signup-email" className="block text-xs font-medium text-[#190a2d]">
-                        E-posta Adresi
+                      <label htmlFor="signup-email" className="block text-xs text-white/60">
+                        E-posta
                       </label>
                       <input
                         ref={signupEmailRef}
@@ -524,117 +464,102 @@ export function LandingPage({
                         required
                         value={signupEmail}
                         onChange={(e) => setSignupEmail(e.target.value)}
-                        placeholder="ornek@kurum.com"
-                        className="mt-1.5 w-full rounded-xl border border-[#261242]/15 bg-[#fcfbff] px-3.5 py-2.5 text-sm text-[#190a2d] placeholder-[#5c6b8a]/60 outline-none focus:border-[#18b495] focus:ring-2 focus:ring-[#18b495]/20"
+                        placeholder="ad@kurum.com.tr"
+                        className={inputClass}
                       />
                     </div>
 
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#18b495] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#12826b] disabled:opacity-60"
+                      className="rg-btn-primary flex w-full items-center justify-center gap-2 px-4 py-3 text-sm disabled:opacity-60"
                     >
-                      <UserPlus className="h-4 w-4" />
-                      <span>{submitting ? 'Gönderiliyor...' : 'Doğrulama Bağlantısı Gönder'}</span>
+                      {submitting ? 'Gönderiliyor…' : 'Doğrulama bağlantısı gönder'}
                     </button>
 
-                    <div className="border-t border-[#261242]/10 pt-3 text-center">
-                      <a
-                        href={WORKCASE_SIGNUP_URL}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#12826b] hover:underline"
-                      >
-                        <span>Doğrudan workcaselab.com.tr kayıt sayfasını aç</span>
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
-                    </div>
+                    <a
+                      href={WORKCASE_SIGNUP_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-center gap-1 pt-1 text-xs text-white/45 transition hover:text-white/80"
+                    >
+                      Kayıt sayfasını aç
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
                   </form>
                 )}
               </div>
             )}
           </div>
         </section>
+      </div>
 
-        {/* What This Platform Does */}
-        <section id="ozellikler" className="mt-16 border-t border-[#261242]/10 pt-12">
-          <div className="max-w-2xl">
-            <h2 className="text-2xl font-bold tracking-tight text-[#190a2d]">
-              Bu Sayfa Ne İşe Yarar?
+      {/* ── İçerik bölümleri: açık zemin ─────────────────────────── */}
+      <main className="mx-auto max-w-6xl px-4 sm:px-6">
+        <section id="kapsam" className="grid gap-10 py-20 lg:grid-cols-[0.8fr_2fr] lg:gap-16">
+          <div>
+            <p className="rg-mono text-[11px] tracking-[0.16em] text-rg-blue">01 — KAPSAM</p>
+            <h2 className="mt-3 text-[28px] font-semibold leading-tight tracking-[-0.02em]">
+              Tek platformda dört iş
             </h2>
-            <p className="mt-2 text-sm text-[#5c6b8a]">
-              Kurumlar, belediyeler, araştırmacılar ve bireysel kullanıcılar için Türkiye odaklı
-              afet tehlikelerini, canlı hava/su göstergelerini ve uzun vadeli iklim risklerini tek
-              noktada birleştirir.
+            <p className="mt-3 text-sm leading-relaxed text-rg-muted">
+              Kurumlar, belediyeler ve araştırmacılar için Türkiye odaklı tehlike, iklim ve
+              finansal risk bilgisini bir araya getirir.
             </p>
           </div>
-
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURE_CARDS.map((card) => {
-              const Icon = card.icon;
-              return (
-                <div
-                  key={card.title}
-                  className="rounded-2xl border border-[#261242]/10 bg-white p-5 shadow-sm transition hover:border-[#261242]/20 hover:shadow-md"
-                >
-                  <div
-                    className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border ${card.accent}`}
-                  >
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <h3 className="mt-4 text-sm font-bold text-[#190a2d]">{card.title}</h3>
-                  <p className="mt-2 text-xs leading-relaxed text-[#5c6b8a]">{card.description}</p>
+          <div className="grid gap-x-10 sm:grid-cols-2">
+            {SCOPE_ITEMS.map((item, i) => (
+              <div key={item.title} className="border-t border-rg-line py-6">
+                <div className="flex items-baseline gap-3">
+                  <span className="rg-mono text-xs text-rg-blue/70">0{i + 1}</span>
+                  <h3 className="text-base font-semibold">{item.title}</h3>
                 </div>
-              );
-            })}
+                <p className="mt-2.5 pl-7 text-sm leading-relaxed text-rg-muted">
+                  {item.description}
+                </p>
+              </div>
+            ))}
           </div>
         </section>
 
-        {/* Active Layers Breakdown */}
-        <section id="katmanlar" className="mt-16 border-t border-[#261242]/10 pt-12">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-[#190a2d]">
-                Platformdaki Veri Katmanları
-              </h2>
-              <p className="mt-1.5 text-sm text-[#5c6b8a]">
-                Ulusal kurum verileri ile küresel Copernicus, WRI, EFEHR ve WorldClim modelleri
-                birlikte çalışır.
-              </p>
-            </div>
-            <div className="flex items-center gap-3 text-xs font-medium text-[#5c6b8a]">
-              <span className="inline-flex items-center gap-1">
-                <ShieldAlert className="h-3.5 w-3.5 text-rose-500" /> Deprem & Fay
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <Droplets className="h-3.5 w-3.5 text-blue-600" /> Su & Taşkın
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <Flame className="h-3.5 w-3.5 text-amber-500" /> Yangın & İklim
-              </span>
-            </div>
+        <section
+          id="katmanlar"
+          className="grid gap-10 border-t border-rg-line py-20 lg:grid-cols-[0.8fr_2fr] lg:gap-16"
+        >
+          <div>
+            <p className="rg-mono text-[11px] tracking-[0.16em] text-rg-blue">02 — VERİ</p>
+            <h2 className="mt-3 text-[28px] font-semibold leading-tight tracking-[-0.02em]">
+              Veri katmanları ve kaynakları
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-rg-muted">
+              Ulusal kurum verileri; Copernicus, WRI, EFEHR ve WorldClim modelleriyle birlikte
+              kullanılır. Her katmanın kaynağı ve lisansı açıktır.
+            </p>
           </div>
 
-          <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {CATEGORIES.map((cat) => {
+          <div className="overflow-hidden rounded-xl border border-rg-line bg-white">
+            {CATEGORIES.map((cat, ci) => {
               const items = RISK_LAYERS.filter((l) => l.category === cat);
+              if (!items.length) return null;
               return (
                 <div
                   key={cat}
-                  className="rounded-2xl border border-[#261242]/10 bg-white p-4 shadow-sm"
+                  className={`grid gap-2 px-5 py-4 sm:grid-cols-[170px_1fr] sm:gap-6 ${
+                    ci > 0 ? 'border-t border-rg-line' : ''
+                  }`}
                 >
-                  <div className="text-xs font-bold uppercase tracking-wider text-[#12826b]">
+                  <div className="pt-0.5 text-xs font-medium text-rg-blue">
                     {CATEGORY_LABELS[cat]}
                   </div>
-                  <ul className="mt-3 space-y-2">
+                  <ul className="divide-y divide-rg-line/70">
                     {items.map((layer) => (
                       <li
                         key={layer.id}
-                        className="rounded-xl border border-[#261242]/8 bg-[#f8f7fc] px-3 py-2"
+                        className="py-2.5 first:pt-0 last:pb-0"
                       >
-                        <div className="text-xs font-semibold text-[#190a2d]">{layer.name}</div>
-                        <div className="mt-0.5 text-[11px] text-[#5c6b8a]">
-                          {layer.sourceName} • {layer.license}
+                        <div className="text-sm font-medium">{layer.name}</div>
+                        <div className="rg-mono mt-0.5 break-words text-[11px] leading-relaxed text-rg-muted">
+                          {layer.sourceName} · {layer.license}
                         </div>
                       </li>
                     ))}
@@ -645,64 +570,47 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* How it works */}
-        <section id="nasil-calisir" className="mt-16 border-t border-[#261242]/10 pt-12">
-          <h2 className="text-2xl font-bold tracking-tight text-[#190a2d]">
-            3 Adımda Risk Analizi & PDF Raporu
-          </h2>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            <div className="rounded-2xl border border-[#261242]/10 bg-white p-5 shadow-sm">
-              <div className="font-mono-num text-xs font-bold text-[#12826b]">ADIM 01</div>
-              <h3 className="mt-1.5 text-sm font-bold text-[#190a2d]">
-                WorkCase Lab Hesabıyla Girin
-              </h3>
-              <p className="mt-2 text-xs leading-relaxed text-[#5c6b8a]">
-                Mevcut workcaselab.com.tr e-posta ve parolanızla oturum açın veya yukarıdaki kayıt
-                sekmesinden ücretsiz doğrulama bağlantısı isteyin.
-              </p>
+        <section id="yontem" className="border-t border-rg-line py-20">
+          <div className="grid gap-10 lg:grid-cols-[0.8fr_2fr] lg:gap-16">
+            <div>
+              <p className="rg-mono text-[11px] tracking-[0.16em] text-rg-blue">03 — YÖNTEM</p>
+              <h2 className="mt-3 text-[28px] font-semibold leading-tight tracking-[-0.02em]">
+                Üç adımda rapor
+              </h2>
             </div>
-            <div className="rounded-2xl border border-[#261242]/10 bg-white p-5 shadow-sm">
-              <div className="font-mono-num text-xs font-bold text-[#190a2d]">ADIM 02</div>
-              <h3 className="mt-1.5 text-sm font-bold text-[#190a2d]">
-                İl, Koordinat ve Şirket Profilini Seçin
-              </h3>
-              <p className="mt-2 text-xs leading-relaxed text-[#5c6b8a]">
-                Harita üzerinde istediğiniz noktaya tıklayın ya da 81 il arasından arama yapın;
-                isterseniz şirketinizin sektör ve finansal verilerini ekleyerek kuruma özel hesap
-                alın.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-[#261242]/10 bg-white p-5 shadow-sm">
-              <div className="font-mono-num text-xs font-bold text-amber-600">ADIM 03</div>
-              <h3 className="mt-1.5 text-sm font-bold text-[#190a2d]">PDF Risk Raporunu İndirin</h3>
-              <p className="mt-2 text-xs leading-relaxed text-[#5c6b8a]">
-                Konum panelindeki <strong>“PDF Risk Raporu İndir”</strong> düğmesine tıklayarak
-                1–50 yıllık çoklu-ufuk matrisini, fırsatları ve finansal analizi PDF olarak
-                kaydedin.
-              </p>
-            </div>
+            <ol className="grid gap-8 sm:grid-cols-3">
+              {STEPS.map((s, i) => (
+                <li key={s.title}>
+                  <div className="flex items-center gap-3">
+                    <span className="rg-mono flex h-8 w-8 items-center justify-center rounded-full border border-rg-blue/25 text-xs text-rg-blue">
+                      {i + 1}
+                    </span>
+                    <span className="h-px flex-1 bg-rg-line" aria-hidden="true" />
+                  </div>
+                  <h3 className="mt-4 text-base font-semibold">{s.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-rg-muted">{s.description}</p>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="relative z-10 mt-12 border-t border-[#261242]/10 bg-white/80 py-8 text-xs text-[#5c6b8a]">
-        <div className="mx-auto flex max-w-6xl flex-col justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6">
-          <div>
-            <p className="font-semibold text-[#190a2d]">
-              WorkCase Lab • Türkiye İklim ve Afet Risk Haritası
-            </p>
-            <p className="mt-1 text-[11px] text-[#5c6b8a]">
-              Bilgilendirme amaçlı açık veri platformudur. Resmî afet ve tahliye kararlarında AFAD ve
-              MGM duyuruları esas alınmalıdır.
+      <footer className="bg-rg-navy text-white/55">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 text-xs sm:flex-row sm:items-start sm:justify-between sm:px-6">
+          <div className="max-w-xl">
+            <p className="text-sm font-medium text-white">İklim Riski · WorkCase Lab</p>
+            <p className="mt-2 leading-relaxed">
+              Bilgilendirme amaçlı açık veri platformudur. Resmî afet, acil durum ve tahliye
+              kararlarında AFAD ve MGM duyuruları esas alınmalıdır.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex gap-6">
             <a
               href={WORKCASE_HOME_URL}
               target="_blank"
               rel="noreferrer"
-              className="font-medium text-[#12826b] hover:underline"
+              className="transition hover:text-white"
             >
               workcaselab.com.tr
             </a>
@@ -710,9 +618,9 @@ export function LandingPage({
               href={WORKCASE_SIGNUP_URL}
               target="_blank"
               rel="noreferrer"
-              className="font-medium text-[#190a2d] hover:underline"
+              className="transition hover:text-white"
             >
-              Kayıt Ol
+              Hesap aç
             </a>
           </div>
         </div>
