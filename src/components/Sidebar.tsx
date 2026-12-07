@@ -831,8 +831,8 @@ export function Sidebar({
             })}
           </div>
 
-          {/* 7-Day Mini Forecast / Location Strip (Criora bottom strip) */}
-          {placeReport?.daily?.length ? (
+          {/* 7-Day Mini Forecast / Location Strip (hidden when corporate profile is active) */}
+          {!companyProfile?.isCustomized && placeReport?.daily?.length ? (
             <div className="mt-2 px-1">
               <div className="mb-1 flex items-center justify-between text-[11px]">
                 <span className="truncate font-semibold text-[#190a2d]">

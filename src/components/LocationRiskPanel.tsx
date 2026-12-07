@@ -7,11 +7,14 @@ import {
   Coins,
   Droplets,
   ExternalLink,
+  Factory,
   FileDown,
+  Flame,
   Loader2,
   MapPin,
   Mountain,
   SlidersHorizontal,
+  ThermometerSun,
   TrendingUp,
   Waves,
   Wind,
@@ -20,6 +23,7 @@ import {
 import { getPortalsForProvince } from '../data/turkeyIrapProfiles';
 import {
   assessCompanyRisk,
+  EXPORT_MARKET_LABELS,
   formatMoney,
   SECTOR_PROFILES,
   SITE_SETTING_LABELS,
@@ -31,6 +35,7 @@ import {
   CogReadResult,
   CompanyProfile,
   HorizonYears,
+  IeaScenarioId,
   LiveFeedsState,
   LongTermRiskProfile,
   PlaceOpenMeteoReport,
@@ -65,6 +70,17 @@ function badgeClass(level: string): string {
   }
 }
 
+function formatUsdCompact(amount: number): string {
+  const abs = Math.abs(amount);
+  if (abs >= 1_000_000) {
+    return `$${(amount / 1_000_000).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} Mn`;
+  }
+  if (abs >= 10_000) {
+    return `$${Math.round(amount / 1_000).toLocaleString('tr-TR')} Bin`;
+  }
+  return `$${Math.round(amount).toLocaleString('tr-TR')}`;
+}
+
 export function LocationRiskPanel({
   location,
   liveFeeds,
@@ -82,7 +98,10 @@ export function LocationRiskPanel({
   const [pdfExporting, setPdfExporting] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [scenario, setScenario] = useState<ClimateScenarioId>('ssp245');
+  const [ieaScenario, setIeaScenario] = useState<IeaScenarioId>('aps');
   const [selectedHorizon, setSelectedHorizon] = useState<HorizonYears>(20);
+
+  const isCorporateMode = companyProfile.isCustomized;
 
   const companyAssessment = useMemo(() => {
     if (!longTermProfile) return null;
@@ -103,6 +122,7 @@ export function LocationRiskPanel({
         companyProfile,
         companyAssessment,
         scenario,
+        ieaScenario,
         user,
       });
     } catch (err) {
@@ -122,7 +142,7 @@ export function LocationRiskPanel({
   const portals = getPortalsForProvince(provincePlate);
 
   return (
-    <aside className="map-panel fixed bottom-4 left-4 top-[64px] z-20 flex w-[375px] max-w-[calc(100vw-32px)] flex-col overflow-hidden">
+    <aside className="map-panel fixed bottom-4 left-4 top-[64px] z-20 flex w-[395px] max-w-[calc(100vw-32px)] flex-col overflow-hidden">
       {/* Header */}
       <div className="flex items-start justify-between border-b border-[#261242]/10 px-4 py-3.5">
         <div className="min-w-0 pr-2">
@@ -161,7 +181,7 @@ export function LocationRiskPanel({
         {/* Company Profile Card */}
         <div
           className={`rounded-2xl border p-3 text-xs ${
-            companyProfile.isCustomized
+            isCorporateMode
               ? 'border-[#18b495]/35 bg-[#18b495]/8'
               : 'border-[#261242]/10 bg-[#f8f7fc]'
           }`}
@@ -170,21 +190,21 @@ export function LocationRiskPanel({
             <div className="flex min-w-0 items-center gap-2">
               <Building2
                 className={`h-4 w-4 shrink-0 ${
-                  companyProfile.isCustomized ? 'text-[#12826b]' : 'text-[#190a2d]'
+                  isCorporateMode ? 'text-[#12826b]' : 'text-[#190a2d]'
                 }`}
               />
               <div className="min-w-0">
                 <div className="truncate font-semibold text-[#190a2d]">
-                  {companyProfile.isCustomized
+                  {isCorporateMode
                     ? companyProfile.companyName || SECTOR_PROFILES[companyProfile.sector].label
                     : 'Genel Konum Profili'}
                 </div>
                 <div className="truncate text-[10px] text-[#5c6b8a]">
-                  {companyProfile.isCustomized
+                  {isCorporateMode
                     ? `${SECTOR_PROFILES[companyProfile.sector].label} • ${
                         SITE_SETTING_LABELS[companyProfile.siteSetting].split('/')[0]
                       }`
-                    : 'Sektör ve finansal veri ekleyin'}
+                    : 'Sektör, karbon ve finansal veri ekleyin'}
                 </div>
               </div>
             </div>
@@ -194,9 +214,18 @@ export function LocationRiskPanel({
               className="map-control inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[10.5px] font-semibold text-[#190a2d]"
             >
               <SlidersHorizontal className="h-3 w-3 text-[#12826b]" />
-              <span>{companyProfile.isCustomized ? 'Düzenle' : 'Şirket Profili'}</span>
+              <span>{isCorporateMode ? 'Düzenle' : 'Şirket Profili'}</span>
             </button>
           </div>
+
+          {isCorporateMode && (
+            <div className="mt-2 flex items-center justify-between rounded-xl border border-[#18b495]/25 bg-white/85 px-2.5 py-1.5 text-[10px]">
+              <span className="font-semibold text-[#12826b]">
+                TSRS S2 & IEA Stratejik İklim Modu
+              </span>
+              <span className="text-[#5c6b8a]">Kısa vadeli tahminler gizlendi</span>
+            </div>
+          )}
         </div>
 
         {/* Primary PDF Action */}
@@ -204,7 +233,7 @@ export function LocationRiskPanel({
           <button
             type="button"
             onClick={handleDownloadPdf}
-            disabled={loading || longTermLoading || pdfExporting}
+            disabled={(isCorporateMode ? false : loading) || longTermLoading || pdfExporting}
             className="criora-primary-btn flex w-full items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-60"
           >
             {pdfExporting ? (
@@ -212,7 +241,13 @@ export function LocationRiskPanel({
             ) : (
               <FileDown className="h-4 w-4" />
             )}
-            <span>{pdfExporting ? 'PDF Raporu Hazırlanıyor...' : 'PDF Risk & Fırsat Raporu İndir'}</span>
+            <span>
+              {pdfExporting
+                ? 'PDF Raporu Hazırlanıyor...'
+                : isCorporateMode
+                  ? 'Kurumsal İklim & IEA Senaryo Raporu (PDF)'
+                  : 'PDF Risk & Fırsat Raporu İndir'}
+            </span>
           </button>
           {pdfError && <p className="mt-1.5 text-[11px] text-red-600">{pdfError}</p>}
         </div>
@@ -236,255 +271,262 @@ export function LocationRiskPanel({
           </div>
         )}
 
-        {mgmAlerts.map((alert) => {
-          const levelStyle =
-            alert.level === 'red'
-              ? 'border-red-200 bg-red-50 text-red-900'
-              : alert.level === 'orange'
-                ? 'border-orange-200 bg-orange-50 text-orange-900'
-                : 'border-amber-200 bg-amber-50 text-amber-900';
-          const levelTitle =
-            alert.level === 'red'
-              ? 'Kırmızı Uyarı'
-              : alert.level === 'orange'
-                ? 'Turuncu Uyarı'
-                : 'Sarı Uyarı';
-          return (
-            <div key={alert.id} className={`rounded-2xl border p-3 text-xs ${levelStyle}`}>
-              <div className="flex items-center justify-between gap-2 font-semibold">
-                <span className="flex items-center gap-1.5">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                  MGM MeteoUYARI • {alert.province}
-                </span>
-                <span className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-bold">
-                  {levelTitle}
-                </span>
-              </div>
-              <div className="mt-1 text-[11px] font-semibold">{alert.event}</div>
-              {alert.description && (
-                <p className="mt-1 text-[10px] leading-relaxed opacity-85">{alert.description}</p>
-              )}
-            </div>
-          );
-        })}
-
-        {damInfo && (
-          <div className="flex items-center justify-between rounded-2xl border border-blue-200 bg-blue-50/70 px-3 py-2.5 text-xs">
-            <div>
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-blue-800">
-                <Waves className="h-3.5 w-3.5" />
-                {damInfo.properties.province} Baraj Doluluğu
-              </div>
-              <div className="mt-0.5 text-[10px] text-[#5c6b8a]">
-                {damInfo.properties.status || 'Normal'}
-                {damInfo.properties.reservoirCount
-                  ? ` • ${damInfo.properties.reservoirCount} baraj`
-                  : ''}
-                {damInfo.properties.delta7d !== null && damInfo.properties.delta7d !== undefined
-                  ? ` • 7g: ${damInfo.properties.delta7d >= 0 ? '+' : ''}${damInfo.properties.delta7d}%`
-                  : ''}
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="tabular-nums text-base font-bold text-[#190a2d]">
-                %{damInfo.properties.occupancyPct}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {loading && (
-          <div className="space-y-2.5">
-            <div className="h-16 animate-pulse rounded-2xl bg-[#f4f2f8]" />
-            <div className="h-28 animate-pulse rounded-2xl bg-[#f4f2f8]" />
-            <div className="h-32 animate-pulse rounded-2xl bg-[#f4f2f8]" />
-          </div>
-        )}
-
-        {error && (
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-            Open-Meteo verisi alınamadı: {error}
-          </div>
-        )}
-
-        {!loading && report && (
+        {/* Short-Term Weather, Live MGM Alerts, Daily Dam & 7-Day Forecast — ONLY shown in General Mode */}
+        {!isCorporateMode && (
           <>
-            {/* Current Conditions */}
-            {report.current && (
-              <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[#261242]/10 bg-[#f8f7fc] p-3">
-                <div>
-                  <div className="text-[10px] font-medium text-[#5c6b8a]">Anlık Sıcaklık</div>
-                  <div className="tabular-nums mt-0.5 text-base font-bold text-[#190a2d]">
-                    {report.current.temperature.toFixed(1)} °C
+            {mgmAlerts.map((alert) => {
+              const levelStyle =
+                alert.level === 'red'
+                  ? 'border-red-200 bg-red-50 text-red-900'
+                  : alert.level === 'orange'
+                    ? 'border-orange-200 bg-orange-50 text-orange-900'
+                    : 'border-amber-200 bg-amber-50 text-amber-900';
+              const levelTitle =
+                alert.level === 'red'
+                  ? 'Kırmızı Uyarı'
+                  : alert.level === 'orange'
+                    ? 'Turuncu Uyarı'
+                    : 'Sarı Uyarı';
+              return (
+                <div key={alert.id} className={`rounded-2xl border p-3 text-xs ${levelStyle}`}>
+                  <div className="flex items-center justify-between gap-2 font-semibold">
+                    <span className="flex items-center gap-1.5">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                      MGM MeteoUYARI • {alert.province}
+                    </span>
+                    <span className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-bold">
+                      {levelTitle}
+                    </span>
                   </div>
-                  <div className="text-[10px] font-medium text-[#12826b]">
-                    {describeWeatherCode(report.current.weatherCode)}
+                  <div className="mt-1 text-[11px] font-semibold">{alert.event}</div>
+                  {alert.description && (
+                    <p className="mt-1 text-[10px] leading-relaxed opacity-85">
+                      {alert.description}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+
+            {damInfo && (
+              <div className="flex items-center justify-between rounded-2xl border border-blue-200 bg-blue-50/70 px-3 py-2.5 text-xs">
+                <div>
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-blue-800">
+                    <Waves className="h-3.5 w-3.5" />
+                    {damInfo.properties.province} Baraj Doluluğu
+                  </div>
+                  <div className="mt-0.5 text-[10px] text-[#5c6b8a]">
+                    {damInfo.properties.status || 'Normal'}
+                    {damInfo.properties.reservoirCount
+                      ? ` • ${damInfo.properties.reservoirCount} baraj`
+                      : ''}
+                    {damInfo.properties.delta7d !== null && damInfo.properties.delta7d !== undefined
+                      ? ` • 7g: ${damInfo.properties.delta7d >= 0 ? '+' : ''}${damInfo.properties.delta7d}%`
+                      : ''}
                   </div>
                 </div>
-                <div>
-                  <div className="flex items-center gap-1 text-[10px] font-medium text-[#5c6b8a]">
-                    <Droplets className="h-3 w-3" /> Nem
-                  </div>
-                  <div className="tabular-nums mt-0.5 text-base font-bold text-[#190a2d]">
-                    %{Math.round(report.current.humidity)}
-                  </div>
-                </div>
-                <div>
-                  <div className="flex items-center gap-1 text-[10px] font-medium text-[#5c6b8a]">
-                    <Wind className="h-3 w-3" /> Rüzgâr
-                  </div>
-                  <div className="tabular-nums mt-0.5 text-base font-bold text-[#190a2d]">
-                    {Math.round(report.current.windSpeed)} km/sa
+                <div className="text-right">
+                  <div className="tabular-nums text-base font-bold text-[#190a2d]">
+                    %{damInfo.properties.occupancyPct}
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Weekly Risk Badges */}
-            <div>
-              <h3 className="mb-2 text-[10.5px] font-bold uppercase tracking-wider text-[#5c6b8a]">
-                7 Günlük Risk Özeti
-              </h3>
-              <div className="space-y-1.5">
-                {report.riskBadges.map((b) => (
-                  <div
-                    key={b.key}
-                    className="flex items-center justify-between rounded-xl border border-[#261242]/10 bg-white px-3 py-2"
-                  >
-                    <div className="min-w-0 pr-2">
-                      <div className="text-xs font-semibold text-[#190a2d]">{b.label}</div>
-                      <div className="truncate text-[10px] text-[#5c6b8a]">{b.detail}</div>
-                    </div>
-                    <span
-                      className={`tabular-nums shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badgeClass(
-                        b.level
-                      )}`}
-                    >
-                      {b.level} ({b.score})
-                    </span>
-                  </div>
-                ))}
+            {loading && (
+              <div className="space-y-2.5">
+                <div className="h-16 animate-pulse rounded-2xl bg-[#f4f2f8]" />
+                <div className="h-28 animate-pulse rounded-2xl bg-[#f4f2f8]" />
+                <div className="h-32 animate-pulse rounded-2xl bg-[#f4f2f8]" />
               </div>
-            </div>
+            )}
 
-            {/* Copernicus CAMS Air Quality */}
-            {report.airQuality && (
-              <div className="rounded-2xl border border-[#261242]/10 bg-[#f8f7fc] p-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <h3 className="text-[10.5px] font-bold uppercase tracking-wider text-[#5c6b8a]">
-                    Hava Kalitesi (Copernicus CAMS)
+            {error && (
+              <div className="rounded-2xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                Open-Meteo verisi alınamadı: {error}
+              </div>
+            )}
+
+            {!loading && report && (
+              <>
+                {/* Current Conditions */}
+                {report.current && (
+                  <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[#261242]/10 bg-[#f8f7fc] p-3">
+                    <div>
+                      <div className="text-[10px] font-medium text-[#5c6b8a]">Anlık Sıcaklık</div>
+                      <div className="tabular-nums mt-0.5 text-base font-bold text-[#190a2d]">
+                        {report.current.temperature.toFixed(1)} °C
+                      </div>
+                      <div className="text-[10px] font-medium text-[#12826b]">
+                        {describeWeatherCode(report.current.weatherCode)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1 text-[10px] font-medium text-[#5c6b8a]">
+                        <Droplets className="h-3 w-3" /> Nem
+                      </div>
+                      <div className="tabular-nums mt-0.5 text-base font-bold text-[#190a2d]">
+                        %{Math.round(report.current.humidity)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1 text-[10px] font-medium text-[#5c6b8a]">
+                        <Wind className="h-3 w-3" /> Rüzgâr
+                      </div>
+                      <div className="tabular-nums mt-0.5 text-base font-bold text-[#190a2d]">
+                        {Math.round(report.current.windSpeed)} km/sa
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Weekly Risk Badges */}
+                <div>
+                  <h3 className="mb-2 text-[10.5px] font-bold uppercase tracking-wider text-[#5c6b8a]">
+                    7 Günlük Risk Özeti
                   </h3>
-                  <span className="tabular-nums text-xs font-bold text-[#12826b]">
-                    EU AQI: {report.airQuality.europeanAqi ?? '-'}
-                  </span>
-                </div>
-                <div className="grid grid-cols-4 gap-2 text-center text-[11px]">
-                  <div className="rounded-xl border border-[#261242]/8 bg-white p-1.5">
-                    <div className="text-[10px] text-[#5c6b8a]">PM2.5</div>
-                    <div className="tabular-nums font-bold text-[#190a2d]">
-                      {report.airQuality.pm25?.toFixed(1) ?? '-'}
-                    </div>
-                  </div>
-                  <div className="rounded-xl border border-[#261242]/8 bg-white p-1.5">
-                    <div className="text-[10px] text-[#5c6b8a]">PM10</div>
-                    <div className="tabular-nums font-bold text-[#190a2d]">
-                      {report.airQuality.pm10?.toFixed(1) ?? '-'}
-                    </div>
-                  </div>
-                  <div className="rounded-xl border border-[#261242]/8 bg-white p-1.5">
-                    <div className="text-[10px] text-[#5c6b8a]">NO₂</div>
-                    <div className="tabular-nums font-bold text-[#190a2d]">
-                      {report.airQuality.no2?.toFixed(1) ?? '-'}
-                    </div>
-                  </div>
-                  <div className="rounded-xl border border-[#261242]/8 bg-white p-1.5">
-                    <div className="text-[10px] text-[#5c6b8a]">O₃</div>
-                    <div className="tabular-nums font-bold text-[#190a2d]">
-                      {report.airQuality.ozone?.toFixed(0) ?? '-'}
-                    </div>
+                  <div className="space-y-1.5">
+                    {report.riskBadges.map((b) => (
+                      <div
+                        key={b.key}
+                        className="flex items-center justify-between rounded-xl border border-[#261242]/10 bg-white px-3 py-2"
+                      >
+                        <div className="min-w-0 pr-2">
+                          <div className="text-xs font-semibold text-[#190a2d]">{b.label}</div>
+                          <div className="truncate text-[10px] text-[#5c6b8a]">{b.detail}</div>
+                        </div>
+                        <span
+                          className={`tabular-nums shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badgeClass(
+                            b.level
+                          )}`}
+                        >
+                          {b.level} ({b.score})
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              </div>
+
+                {/* Copernicus CAMS Air Quality */}
+                {report.airQuality && (
+                  <div className="rounded-2xl border border-[#261242]/10 bg-[#f8f7fc] p-3">
+                    <div className="mb-2 flex items-center justify-between">
+                      <h3 className="text-[10.5px] font-bold uppercase tracking-wider text-[#5c6b8a]">
+                        Hava Kalitesi (Copernicus CAMS)
+                      </h3>
+                      <span className="tabular-nums text-xs font-bold text-[#12826b]">
+                        EU AQI: {report.airQuality.europeanAqi ?? '-'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-2 text-center text-[11px]">
+                      <div className="rounded-xl border border-[#261242]/8 bg-white p-1.5">
+                        <div className="text-[10px] text-[#5c6b8a]">PM2.5</div>
+                        <div className="tabular-nums font-bold text-[#190a2d]">
+                          {report.airQuality.pm25?.toFixed(1) ?? '-'}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-[#261242]/8 bg-white p-1.5">
+                        <div className="text-[10px] text-[#5c6b8a]">PM10</div>
+                        <div className="tabular-nums font-bold text-[#190a2d]">
+                          {report.airQuality.pm10?.toFixed(1) ?? '-'}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-[#261242]/8 bg-white p-1.5">
+                        <div className="text-[10px] text-[#5c6b8a]">NO₂</div>
+                        <div className="tabular-nums font-bold text-[#190a2d]">
+                          {report.airQuality.no2?.toFixed(1) ?? '-'}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-[#261242]/8 bg-white p-1.5">
+                        <div className="text-[10px] text-[#5c6b8a]">O₃</div>
+                        <div className="tabular-nums font-bold text-[#190a2d]">
+                          {report.airQuality.ozone?.toFixed(0) ?? '-'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* 7-Day Daily Forecast */}
+                <div>
+                  <h3 className="mb-2 text-[10.5px] font-bold uppercase tracking-wider text-[#5c6b8a]">
+                    7 Günlük Tahmin (ECMWF / ICON)
+                  </h3>
+                  <div className="space-y-1">
+                    {report.daily.map((d) => (
+                      <div
+                        key={d.date}
+                        className="grid grid-cols-[88px_1fr_72px_58px] items-center gap-2 rounded-xl border border-[#261242]/8 bg-white px-2.5 py-1.5 text-[11px]"
+                      >
+                        <span className="font-medium text-[#190a2d]">
+                          {new Date(d.date).toLocaleDateString('tr-TR', {
+                            weekday: 'short',
+                            day: 'numeric',
+                            month: 'short',
+                          })}
+                        </span>
+                        <span className="truncate text-[#5c6b8a]">
+                          {describeWeatherCode(d.weatherCode)}
+                        </span>
+                        <span className="tabular-nums flex items-center justify-end gap-1 font-medium text-[#3b6fe0]">
+                          <CloudRain className="h-3 w-3" />
+                          {d.precipSum.toFixed(1)} mm
+                        </span>
+                        <span className="tabular-nums text-right font-semibold text-[#190a2d]">
+                          {Math.round(d.tempMin)}°/{Math.round(d.tempMax)}°
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-[#261242]/10 bg-[#f8f7fc] p-3">
+                  <h3 className="mb-2 text-[10.5px] font-bold uppercase tracking-wider text-[#5c6b8a]">
+                    Yerel Kurum & Açık Veri Kaynakları
+                  </h3>
+                  <div className="space-y-1.5">
+                    {portals.municipal.map((p) => (
+                      <a
+                        key={p.url}
+                        href={p.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-between rounded-xl border border-[#18b495]/30 bg-[#18b495]/10 px-2.5 py-1.5 text-[11px] text-[#12826b] hover:bg-[#18b495]/15"
+                      >
+                        <span className="truncate pr-2">
+                          <strong>{p.institution}</strong> • {p.label}
+                        </span>
+                        <ExternalLink className="h-3 w-3 shrink-0" />
+                      </a>
+                    ))}
+                    {portals.national.map((p) => (
+                      <a
+                        key={p.url}
+                        href={p.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-between rounded-xl border border-[#261242]/8 bg-white px-2.5 py-1.5 text-[11px] text-[#5c6b8a] hover:text-[#190a2d]"
+                      >
+                        <span className="truncate pr-2">
+                          <strong className="text-[#190a2d]">{p.institution}</strong> • {p.label}
+                        </span>
+                        <ExternalLink className="h-3 w-3 shrink-0" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              </>
             )}
-
-            {/* 7-Day Daily Forecast */}
-            <div>
-              <h3 className="mb-2 text-[10.5px] font-bold uppercase tracking-wider text-[#5c6b8a]">
-                7 Günlük Tahmin (ECMWF / ICON)
-              </h3>
-              <div className="space-y-1">
-                {report.daily.map((d) => (
-                  <div
-                    key={d.date}
-                    className="grid grid-cols-[88px_1fr_72px_58px] items-center gap-2 rounded-xl border border-[#261242]/8 bg-white px-2.5 py-1.5 text-[11px]"
-                  >
-                    <span className="font-medium text-[#190a2d]">
-                      {new Date(d.date).toLocaleDateString('tr-TR', {
-                        weekday: 'short',
-                        day: 'numeric',
-                        month: 'short',
-                      })}
-                    </span>
-                    <span className="truncate text-[#5c6b8a]">
-                      {describeWeatherCode(d.weatherCode)}
-                    </span>
-                    <span className="tabular-nums flex items-center justify-end gap-1 font-medium text-[#3b6fe0]">
-                      <CloudRain className="h-3 w-3" />
-                      {d.precipSum.toFixed(1)} mm
-                    </span>
-                    <span className="tabular-nums text-right font-semibold text-[#190a2d]">
-                      {Math.round(d.tempMin)}°/{Math.round(d.tempMax)}°
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-[#261242]/10 bg-[#f8f7fc] p-3">
-              <h3 className="mb-2 text-[10.5px] font-bold uppercase tracking-wider text-[#5c6b8a]">
-                Yerel Kurum & Açık Veri Kaynakları
-              </h3>
-              <div className="space-y-1.5">
-                {portals.municipal.map((p) => (
-                  <a
-                    key={p.url}
-                    href={p.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between rounded-xl border border-[#18b495]/30 bg-[#18b495]/10 px-2.5 py-1.5 text-[11px] text-[#12826b] hover:bg-[#18b495]/15"
-                  >
-                    <span className="truncate pr-2">
-                      <strong>{p.institution}</strong> • {p.label}
-                    </span>
-                    <ExternalLink className="h-3 w-3 shrink-0" />
-                  </a>
-                ))}
-                {portals.national.map((p) => (
-                  <a
-                    key={p.url}
-                    href={p.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between rounded-xl border border-[#261242]/8 bg-white px-2.5 py-1.5 text-[11px] text-[#5c6b8a] hover:text-[#190a2d]"
-                  >
-                    <span className="truncate pr-2">
-                      <strong className="text-[#190a2d]">{p.institution}</strong> • {p.label}
-                    </span>
-                    <ExternalLink className="h-3 w-3 shrink-0" />
-                  </a>
-                ))}
-              </div>
-            </div>
           </>
         )}
 
-        {/* Multi-Horizon Long Term Projection (1, 5, 10, 20, 50 Years) */}
+        {/* Multi-Horizon Long Term Physical Risk Projection (1, 5, 10, 20, 50 Years) */}
         <div className="rounded-2xl border border-[#261242]/12 bg-[#f8f7fc] p-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <CalendarClock className="h-3.5 w-3.5 text-[#12826b]" />
               <h3 className="text-[10.5px] font-bold uppercase tracking-wider text-[#190a2d]">
-                Uzun Dönem Riski (1–50 Yıl)
+                {isCorporateMode ? 'Fiziksel İklim & Afet (1–50 Yıl)' : 'Uzun Dönem Riski (1–50 Yıl)'}
               </h3>
             </div>
             <div className="segments inline-flex text-[10px]">
@@ -528,11 +570,11 @@ export function LocationRiskPanel({
                     (h) => h.horizonYears === row.horizonYears
                   );
                   const displayScore =
-                    companyProfile.isCustomized && tailored
+                    isCorporateMode && tailored
                       ? tailored.adjustedCompositeScore[scenario]
                       : row.compositeScore[scenario];
                   const displayLevel =
-                    companyProfile.isCustomized && tailored
+                    isCorporateMode && tailored
                       ? tailored.adjustedCompositeLevel[scenario]
                       : row.compositeLevel[scenario];
                   return (
@@ -557,7 +599,7 @@ export function LocationRiskPanel({
                           {warm !== null ? `+${warm.toFixed(1)}°C` : '-'}
                           {prec !== null ? ` • Yağış ${prec >= 0 ? '+' : ''}${prec.toFixed(0)}%` : ''}
                           {ws !== null ? ` • Su ${ws.toFixed(1)}/5` : ''}
-                          {companyProfile.isCustomized && tailored
+                          {isCorporateMode && tailored
                             ? ` • Ham: ${tailored.rawCompositeScore[scenario]}`
                             : ''}
                         </div>
@@ -574,7 +616,7 @@ export function LocationRiskPanel({
                 })}
               </div>
 
-              {/* Selected horizon technical details */}
+              {/* Selected horizon Detailed Physical Climate + Seismic/Flood Breakdown */}
               {(() => {
                 const row =
                   longTermProfile.horizons.find((h) => h.horizonYears === selectedHorizon) ??
@@ -584,11 +626,74 @@ export function LocationRiskPanel({
                 );
                 if (!row) return null;
                 const coastal = tailored?.coastal[scenario];
+                const cd = tailored?.climateDetails[scenario];
                 return (
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
+                    {cd && (
+                      <div className="rounded-xl border border-[#261242]/10 bg-white p-2.5 text-[10px]">
+                        <div className="mb-1.5 flex items-center justify-between">
+                          <span className="flex items-center gap-1 font-bold uppercase tracking-wider text-[#190a2d]">
+                            <ThermometerSun className="h-3.5 w-3.5 text-orange-600" />
+                            Akut & Kronik İklim Kırılımı ({row.targetYear})
+                          </span>
+                          <span className="font-semibold text-[#5c6b8a]">
+                            {scenario === 'ssp585' ? 'SSP5-8.5 Stres' : 'SSP2-4.5 Referans'}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <div className="rounded-lg bg-[#f8f7fc] p-2">
+                            <div className="text-[9.5px] text-[#5c6b8a]">Termal Stres & Soğutma</div>
+                            <div className="tabular-nums mt-0.5 font-bold text-[#190a2d]">
+                              +{cd.warmingC.toFixed(1)}°C • +{cd.extraHotDays35C} sıcak gün
+                            </div>
+                            <div className="tabular-nums text-[9px] text-[#5c6b8a]">
+                              Soğutma yükü +%{cd.coolingDemandIncreasePct} • İşgücü -%{cd.laborProductivityLossPct}
+                            </div>
+                          </div>
+
+                          <div className="rounded-lg bg-[#f8f7fc] p-2">
+                            <div className="text-[9.5px] text-[#5c6b8a]">Kuraklık & Buharlaşma</div>
+                            <div className="mt-0.5 flex items-center justify-between gap-1">
+                              <span className="tabular-nums font-bold text-[#190a2d]">
+                                {cd.droughtLevel} ({cd.droughtScore})
+                              </span>
+                            </div>
+                            <div className="tabular-nums text-[9px] text-[#5c6b8a]">
+                              Yağış rejimi: {cd.precipChangePct >= 0 ? '+' : ''}
+                              {cd.precipChangePct}%
+                            </div>
+                          </div>
+
+                          <div className="rounded-lg bg-[#f8f7fc] p-2">
+                            <div className="text-[9.5px] text-[#5c6b8a]">Havza Su Tahsis Riski</div>
+                            <div className="tabular-nums mt-0.5 font-bold text-[#190a2d]">
+                              {cd.waterStressScore5.toFixed(1)}/5 ({cd.waterAllocationLevel})
+                            </div>
+                            <div className="truncate text-[9px] text-[#5c6b8a]">
+                              {cd.waterStressLabel}
+                            </div>
+                          </div>
+
+                          <div className="rounded-lg bg-[#f8f7fc] p-2">
+                            <div className="flex items-center gap-1 text-[9.5px] text-[#5c6b8a]">
+                              <Flame className="h-3 w-3 text-orange-500" />
+                              <span>Ekstrem Sağanak & Yangın</span>
+                            </div>
+                            <div className="tabular-nums mt-0.5 font-bold text-[#190a2d]">
+                              Sağanak +%{cd.extremePrecipIntensityIncreasePct}
+                            </div>
+                            <div className="tabular-nums text-[9px] text-[#5c6b8a]">
+                              Yangın FWI: {cd.fireWeatherLevel} ({cd.fireWeatherScore}/100)
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
                     <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#261242]/10 bg-white p-2.5 text-[10px]">
                       <div>
-                        <div className="text-[#5c6b8a]">Deprem Aşılma ({row.horizonYears}y)</div>
+                        <div className="text-[#5c6b8a]">Uzun Dönem Sismik ({row.horizonYears}y)</div>
                         <div className="tabular-nums font-semibold text-[#190a2d]">
                           50y: %{row.seismicModerateProbPct} • 475y: %{row.seismicDesignProbPct}
                         </div>
@@ -600,7 +705,7 @@ export function LocationRiskPanel({
                         </div>
                       </div>
                       <div>
-                        <div className="text-[#5c6b8a]">Taşkın & Zemin ({row.horizonYears}y)</div>
+                        <div className="text-[#5c6b8a]">Nehir Taşkını & Zemin ({row.horizonYears}y)</div>
                         <div className="tabular-nums font-semibold text-[#190a2d]">
                           Taşkın: %{row.floodProbPct}
                           {row.floodDepthM > 0 ? ` (${row.floodDepthM} m)` : ' (İhmal)'}
@@ -629,138 +734,6 @@ export function LocationRiskPanel({
                   </div>
                 );
               })()}
-
-              {companyProfile.isCustomized &&
-                companyAssessment &&
-                companyAssessment.recommendations.length > 0 && (
-                  <div className="rounded-xl border border-[#18b495]/30 bg-[#18b495]/8 p-2.5">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#12826b]">
-                      Tesisinize Özel Öncelikli Aksiyonlar (
-                      {companyAssessment.recommendations.length})
-                    </div>
-                    <ul className="mt-1.5 space-y-1.5 text-[10px] text-[#190a2d]">
-                      {companyAssessment.recommendations.slice(0, 3).map((rec) => (
-                        <li key={rec.id} className="leading-snug">
-                          <strong>
-                            [{rec.priority}] {rec.domain}:
-                          </strong>{' '}
-                          <span className="text-[#5c6b8a]">{rec.action}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="mt-1.5 text-[9px] font-medium text-[#12826b]">
-                      Tam kırılganlık analizi ve tüm öneriler PDF raporuna dahil edilir.
-                    </div>
-                  </div>
-                )}
-
-              {/* Financial Impact Summary (EAL / PML / Uncertainty Band) */}
-              {companyAssessment && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50/75 p-2.5">
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-800">
-                    <Coins className="h-3.5 w-3.5" />
-                    <span>TSRS S2 Finansal Etki (EAL / PML)</span>
-                  </div>
-                  {companyAssessment.financialImpact ? (
-                    (() => {
-                      const fin = companyAssessment.financialImpact;
-                      const hRow =
-                        fin.horizons.find((h) => h.horizonYears === selectedHorizon) ??
-                        fin.horizons[3];
-                      const c = fin.currency;
-                      return (
-                        <div className="mt-2 space-y-1.5 text-[10px]">
-                          <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-amber-200/70 bg-white p-2">
-                            <div>
-                              <div className="text-[9px] text-[#5c6b8a]">
-                                Yıllık Beklenen Kayıp (EAL)
-                              </div>
-                              <div className="tabular-nums font-bold text-[#190a2d]">
-                                {formatMoney(fin.totalAnnualEalCurrent[scenario], c, true)} / yıl
-                              </div>
-                            </div>
-                            <div>
-                              <div className="text-[9px] text-[#5c6b8a]">
-                                {hRow.horizonYears}y Kümülatif (±%35)
-                              </div>
-                              <div className="tabular-nums font-bold text-amber-900">
-                                {formatMoney(hRow.cumulativeLow[scenario], c, true)} –{' '}
-                                {formatMoney(hRow.cumulativeHigh[scenario], c, true)}
-                              </div>
-                            </div>
-                          </div>
-                          <div className="tabular-nums flex flex-wrap justify-between gap-1 text-[9.5px] text-[#5c6b8a]">
-                            <span>
-                              475y Deprem Şoku:{' '}
-                              <strong className="text-[#190a2d]">
-                                {formatMoney(fin.seismicPml475, c, true)}
-                              </strong>
-                            </span>
-                            <span>
-                              100y Taşkın Şoku:{' '}
-                              <strong className="text-[#190a2d]">
-                                {formatMoney(fin.floodPml100, c, true)}
-                              </strong>
-                            </span>
-                          </div>
-                          {fin.estimatedAnnualOpportunitySavings && (
-                            <div className="tabular-nums text-[9.5px] font-medium text-[#12826b]">
-                              Fırsat / Uyum Tasarruf Potansiyeli:{' '}
-                              <strong>
-                                {formatMoney(fin.estimatedAnnualOpportunitySavings.min, c, true)} –{' '}
-                                {formatMoney(fin.estimatedAnnualOpportunitySavings.max, c, true)} /
-                                yıl
-                              </strong>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })()
-                  ) : (
-                    <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-[#5c6b8a]">
-                      <span>
-                        Finansal Risk & Kayıp Hesabı (EAL / PML) için Varlık ve Ciro girin.
-                      </span>
-                      <button
-                        type="button"
-                        onClick={onOpenCompanyProfile}
-                        className="shrink-0 rounded-lg border border-amber-300 bg-white px-2 py-1 text-[9.5px] font-semibold text-amber-900 hover:bg-amber-100"
-                      >
-                        Finansal Veri Gir
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Climate Opportunities (TSRS S2 / TCFD) */}
-              {companyAssessment && companyAssessment.opportunities.length > 0 && (
-                <div className="rounded-xl border border-[#261242]/12 bg-white p-2.5">
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#190a2d]">
-                    <TrendingUp className="h-3.5 w-3.5 text-[#18b495]" />
-                    <span>İklim Fırsatları ({companyAssessment.opportunities.length} Eksen)</span>
-                  </div>
-                  <ul className="mt-1.5 space-y-1.5 text-[10px] text-[#190a2d]">
-                    {companyAssessment.opportunities.slice(0, 3).map((opp) => (
-                      <li key={opp.id} className="leading-snug">
-                        <strong>
-                          [{opp.category}] {opp.title}:
-                        </strong>{' '}
-                        <span className="text-[#5c6b8a]">{opp.financialValueDriver}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-1.5 text-[9px] font-medium text-[#12826b]">
-                    Tüm TSRS S2 fırsat analizi detayları PDF raporuna eklenir.
-                  </div>
-                </div>
-              )}
-
-              <p className="text-[9.5px] leading-relaxed text-[#5c6b8a]">
-                1–5 yıl olasılıksal tehlike + baz stres; 10–50 yıl WorldClim CMIP6 (EC-Earth3-Veg)
-                ve WRI Aqueduct 4.0 senaryo projeksiyonlarını gösterir. Detay matrisi PDF rapora
-                eklenir.
-              </p>
             </div>
           ) : (
             <p className="mt-2 text-[11px] text-[#5c6b8a]">
@@ -768,6 +741,281 @@ export function LocationRiskPanel({
             </p>
           )}
         </div>
+
+        {/* IEA World Energy Outlook (WEO-2024) Transition Risk & Carbon Pricing Card */}
+        {companyAssessment && (
+          <div className="rounded-2xl border border-[#190a2d]/15 bg-[#f4f2f8]/80 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <Factory className="h-3.5 w-3.5 text-[#190a2d]" />
+                <h3 className="text-[10.5px] font-bold uppercase tracking-wider text-[#190a2d]">
+                  IEA Senaryoları & Geçiş Riski
+                </h3>
+              </div>
+              <div className="segments inline-flex text-[9.5px]">
+                {(['steps', 'aps', 'nze'] as IeaScenarioId[]).map((id) => {
+                  const label = id === 'steps' ? 'STEPS 2.4°' : id === 'aps' ? 'APS 1.7°' : 'NZE 1.5°';
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setIeaScenario(id)}
+                      className={`px-2 py-0.5 font-semibold transition ${
+                        ieaScenario === id
+                          ? 'segment-active'
+                          : 'text-[#5c6b8a] hover:text-[#190a2d]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {(() => {
+              const iea = companyAssessment.ieaTransition;
+              const activeScen = iea.scenarios[ieaScenario];
+              return (
+                <div className="mt-2.5 space-y-2 text-[10px]">
+                  <div className="rounded-xl border border-[#261242]/10 bg-white p-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[#190a2d]">
+                        IEA {activeScen.code} ({activeScen.warming2100C})
+                      </span>
+                      <span className="rounded-full bg-[#18b495]/12 px-2 py-0.5 text-[9.5px] font-semibold text-[#12826b]">
+                        {activeScen.ipccCounterpart}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[9.5px] leading-relaxed text-[#5c6b8a]">
+                      {activeScen.policySummary}
+                    </p>
+
+                    {/* 2030 / 2040 / 2050 Carbon & Transition Trajectory */}
+                    <div className="mt-2 grid grid-cols-3 gap-1.5 text-center">
+                      {activeScen.milestones.map((m) => (
+                        <div
+                          key={m.year}
+                          className="rounded-lg border border-[#261242]/8 bg-[#f8f7fc] p-1.5"
+                        >
+                          <div className="text-[9.5px] font-bold text-[#5c6b8a]">{m.year}</div>
+                          <div className="tabular-nums mt-0.5 text-xs font-bold text-[#190a2d]">
+                            ${m.effectiveCarbonPriceUsd}
+                            <span className="text-[8.5px] font-normal text-[#5c6b8a]">/tCO₂</span>
+                          </div>
+                          <div className="tabular-nums text-[9px] font-medium text-amber-800">
+                            OPEX +%{m.energyOpexPressurePct}
+                          </div>
+                          {m.annualCarbonCostUsd !== null ? (
+                            <div className="tabular-nums text-[9px] text-[#5c6b8a]">
+                              {formatUsdCompact(m.annualCarbonCostUsd)}/yıl
+                            </div>
+                          ) : (
+                            <div className="tabular-nums text-[9px] text-[#12826b]">
+                              Şebeke %{m.gridCleanSharePct} temiz
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Physical vs Transition Tradeoff Bar */}
+                    <div className="mt-2 grid grid-cols-2 gap-1.5 rounded-lg bg-[#fcfbff] p-2">
+                      <div>
+                        <div className="text-[9px] text-[#5c6b8a]">2030 → 2050 Geçiş Riski</div>
+                        <div className="tabular-nums mt-0.5 font-bold text-[#190a2d]">
+                          {activeScen.transitionLevel2030} ({activeScen.transitionScore2030}) →{' '}
+                          {activeScen.transitionScore2050}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[9px] text-[#5c6b8a]">2050 Fiziksel İklim Karşılığı</div>
+                        <div className="tabular-nums mt-0.5 font-bold text-[#12826b]">
+                          {activeScen.physicalRiskLevel2050} ({activeScen.physicalRiskScore2050}/100)
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-1.5 text-[9px] text-[#5c6b8a]">
+                      Pazar: <strong className="text-[#190a2d]">{EXPORT_MARKET_LABELS[companyProfile.exportMarket]}</strong>
+                      {iea.emissionsTonCo2 !== null && (
+                        <>
+                          {' '}
+                          • Baz Emisyon:{' '}
+                          <strong className="tabular-nums text-[#190a2d]">
+                            {iea.emissionsTonCo2.toLocaleString('tr-TR')} tCO₂e/yıl
+                          </strong>{' '}
+                          ({iea.emissionsSource === 'user' ? 'Beyan' : 'Tahmin'})
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 4 TSRS S2 Transition Risk Channels */}
+                  <div className="rounded-xl border border-[#261242]/10 bg-white p-2.5">
+                    <div className="mb-1.5 text-[9.5px] font-bold uppercase tracking-wider text-[#5c6b8a]">
+                      TSRS S2 Geçiş Riski Kanalları (IEA APS Bazlı)
+                    </div>
+                    <div className="space-y-1.5">
+                      {iea.channels.map((ch) => (
+                        <div
+                          key={ch.id}
+                          className="flex items-center justify-between gap-2 text-[10px]"
+                        >
+                          <span className="truncate font-medium text-[#190a2d]">{ch.channel}</span>
+                          <span
+                            className={`tabular-nums shrink-0 rounded-full border px-2 py-0.5 text-[9.5px] font-semibold ${badgeClass(
+                              ch.level
+                            )}`}
+                          >
+                            {ch.level} ({ch.score})
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        )}
+
+        {/* Financial Impact Summary (EAL / PML / Uncertainty Band + IEA Transition OPEX) */}
+        {companyAssessment && (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50/75 p-3">
+            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-800">
+              <Coins className="h-3.5 w-3.5" />
+              <span>TSRS S2 Finansal Etki (Fiziksel EAL & IEA Geçiş)</span>
+            </div>
+            {companyAssessment.financialImpact ? (
+              (() => {
+                const fin = companyAssessment.financialImpact;
+                const hRow =
+                  fin.horizons.find((h) => h.horizonYears === selectedHorizon) ?? fin.horizons[3];
+                const c = fin.currency;
+                const ieaM2030 =
+                  companyAssessment.ieaTransition.scenarios[ieaScenario].milestones[0];
+                return (
+                  <div className="mt-2 space-y-1.5 text-[10px]">
+                    <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-amber-200/70 bg-white p-2">
+                      <div>
+                        <div className="text-[9px] text-[#5c6b8a]">
+                          Yıllık Fiziksel Kayıp (EAL)
+                        </div>
+                        <div className="tabular-nums font-bold text-[#190a2d]">
+                          {formatMoney(fin.totalAnnualEalCurrent[scenario], c, true)} / yıl
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[9px] text-[#5c6b8a]">
+                          2030 IEA {ieaScenario.toUpperCase()} Geçiş Baskısı
+                        </div>
+                        <div className="tabular-nums font-bold text-amber-900">
+                          {ieaM2030.annualTransitionOpexInCurrency !== null
+                            ? `${formatMoney(ieaM2030.annualTransitionOpexInCurrency, c, true)} / yıl`
+                            : `+${ieaM2030.energyOpexPressurePct}% OPEX`}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="tabular-nums flex flex-wrap justify-between gap-1 text-[9.5px] text-[#5c6b8a]">
+                      <span>
+                        {hRow.horizonYears}y Kümülatif Fiziksel:{' '}
+                        <strong className="text-[#190a2d]">
+                          {formatMoney(hRow.cumulativeLow[scenario], c, true)} –{' '}
+                          {formatMoney(hRow.cumulativeHigh[scenario], c, true)}
+                        </strong>
+                      </span>
+                    </div>
+                    <div className="tabular-nums flex flex-wrap justify-between gap-1 text-[9.5px] text-[#5c6b8a]">
+                      <span>
+                        475y Deprem PML:{' '}
+                        <strong className="text-[#190a2d]">
+                          {formatMoney(fin.seismicPml475, c, true)}
+                        </strong>
+                      </span>
+                      <span>
+                        100y Taşkın PML:{' '}
+                        <strong className="text-[#190a2d]">
+                          {formatMoney(fin.floodPml100, c, true)}
+                        </strong>
+                      </span>
+                    </div>
+                    {fin.estimatedAnnualOpportunitySavings && (
+                      <div className="tabular-nums text-[9.5px] font-medium text-[#12826b]">
+                        Fırsat / Uyum Tasarruf Potansiyeli:{' '}
+                        <strong>
+                          {formatMoney(fin.estimatedAnnualOpportunitySavings.min, c, true)} –{' '}
+                          {formatMoney(fin.estimatedAnnualOpportunitySavings.max, c, true)} / yıl
+                        </strong>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()
+            ) : (
+              <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-[#5c6b8a]">
+                <span>
+                  Parasal kayıp (EAL / PML) ve karbon maliyet hesabı için Varlık ve Ciro girin.
+                </span>
+                <button
+                  type="button"
+                  onClick={onOpenCompanyProfile}
+                  className="shrink-0 rounded-lg border border-amber-300 bg-white px-2 py-1 text-[9.5px] font-semibold text-amber-900 hover:bg-amber-100"
+                >
+                  Finansal Veri Gir
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Corporate Adaptation & Mitigation Actions */}
+        {isCorporateMode && companyAssessment && companyAssessment.recommendations.length > 0 && (
+          <div className="rounded-2xl border border-[#18b495]/30 bg-[#18b495]/8 p-3">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[#12826b]">
+              Uyum & Karbonsuzlaşma Yol Haritası ({companyAssessment.recommendations.length})
+            </div>
+            <ul className="mt-1.5 space-y-1.5 text-[10px] text-[#190a2d]">
+              {companyAssessment.recommendations.slice(0, 4).map((rec) => (
+                <li key={rec.id} className="leading-snug">
+                  <strong>
+                    [{rec.priority}] {rec.domain}:
+                  </strong>{' '}
+                  <span className="text-[#5c6b8a]">{rec.action}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-1.5 text-[9px] font-medium text-[#12826b]">
+              Tüm mühendislik uyum ve IEA geçiş aksiyonları PDF raporuna dahil edilir.
+            </div>
+          </div>
+        )}
+
+        {/* Climate Opportunities (TSRS S2 / TCFD) */}
+        {companyAssessment && companyAssessment.opportunities.length > 0 && (
+          <div className="rounded-2xl border border-[#261242]/12 bg-white p-3">
+            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#190a2d]">
+              <TrendingUp className="h-3.5 w-3.5 text-[#18b495]" />
+              <span>TSRS S2 İklim Fırsatları ({companyAssessment.opportunities.length} Eksen)</span>
+            </div>
+            <ul className="mt-1.5 space-y-1.5 text-[10px] text-[#190a2d]">
+              {companyAssessment.opportunities.slice(0, 3).map((opp) => (
+                <li key={opp.id} className="leading-snug">
+                  <strong>
+                    [{opp.category}] {opp.title}:
+                  </strong>{' '}
+                  <span className="text-[#5c6b8a]">{opp.financialValueDriver}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <p className="px-1 text-[9.5px] leading-relaxed text-[#5c6b8a]">
+          Fiziksel projeksiyonlar WorldClim CMIP6 (EC-Earth3-Veg), WRI Aqueduct 4.0, EC JRC, IPCC
+          AR6 ve EFEHR ESHM20; geçiş senaryoları IEA World Energy Outlook (STEPS, APS, NZE)
+          referanslarına dayanır.
+        </p>
       </div>
     </aside>
   );

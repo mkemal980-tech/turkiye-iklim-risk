@@ -1,4 +1,4 @@
-import { fromUrl, GeoTIFFImage } from 'geotiff';
+import { fromArrayBuffer, fromUrl, GeoTIFFImage } from 'geotiff';
 import { CogReadResult, RiskLayerConfig } from '../types/risk';
 
 const imageCache = new Map<string, Promise<GeoTIFFImage>>();
@@ -11,60 +11,133 @@ function lonLatToWebMercator(lon: number, lat: number): [number, number] {
   return [x, y];
 }
 
+async function loadCogWithFallback(url: string): Promise<GeoTIFFImage> {
+  try {
+    const tiff = await fromUrl(url);
+    return await tiff.getImage();
+  } catch {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`COG yüklenemedi: ${res.status}`);
+    const buf = await res.arrayBuffer();
+    const tiff = await fromArrayBuffer(buf);
+    return await tiff.getImage();
+  }
+}
+
 async function getCogImage(url: string): Promise<GeoTIFFImage> {
   let cached = imageCache.get(url);
   if (!cached) {
-    cached = fromUrl(url).then((tiff) => tiff.getImage());
+    cached = loadCogWithFallback(url).catch((err) => {
+      imageCache.delete(url);
+      throw err;
+    });
     imageCache.set(url, cached);
   }
   return cached;
 }
 
+function isValidRasterValue(raw: number | undefined, nodata: number | null): raw is number {
+  return (
+    raw !== undefined &&
+    !Number.isNaN(raw) &&
+    (nodata === null || Math.abs(raw - nodata) >= 1e-6) &&
+    raw > -9990
+  );
+}
+
 export async function sampleCogValueAt(
   cogUrl: string,
   lon: number,
-  lat: number
+  lat: number,
+  coastalNeighborFallback = false
 ): Promise<number | null> {
   try {
-    const image = await getCogImage(cogUrl);
-    const bbox = image.getBoundingBox();
-    const width = image.getWidth();
-    const height = image.getHeight();
+    let image: GeoTIFFImage;
+    let rasters: Awaited<ReturnType<GeoTIFFImage['readRasters']>>;
+    let px = 0;
+    let py = 0;
+    let width = 0;
+    let height = 0;
 
-    const isMercator = Math.abs(bbox[0]) > 180 || Math.abs(bbox[2]) > 180;
-    const [targetX, targetY] = isMercator ? lonLatToWebMercator(lon, lat) : [lon, lat];
+    const readCenter = async () => {
+      image = await getCogImage(cogUrl);
+      const bbox = image.getBoundingBox();
+      width = image.getWidth();
+      height = image.getHeight();
 
-    const [minX, minY, maxX, maxY] = bbox;
-    if (targetX < minX || targetX > maxX || targetY < minY || targetY > maxY) {
-      return null;
+      const isMercator = Math.abs(bbox[0]) > 180 || Math.abs(bbox[2]) > 180;
+      const [targetX, targetY] = isMercator ? lonLatToWebMercator(lon, lat) : [lon, lat];
+
+      const [minX, minY, maxX, maxY] = bbox;
+      if (targetX < minX || targetX > maxX || targetY < minY || targetY > maxY) {
+        return null;
+      }
+
+      px = Math.min(
+        width - 1,
+        Math.max(0, Math.floor(((targetX - minX) / (maxX - minX)) * width))
+      );
+      py = Math.min(
+        height - 1,
+        Math.max(0, Math.floor(((maxY - targetY) / (maxY - minY)) * height))
+      );
+
+      rasters = await image.readRasters({
+        window: [px, py, px + 1, py + 1],
+      });
+      return image;
+    };
+
+    let img: GeoTIFFImage | null = null;
+    try {
+      img = await readCenter();
+    } catch {
+      // Server may not support HTTP 206 Range during readRasters; fall back to full ArrayBuffer once
+      imageCache.delete(cogUrl);
+      const fallbackPromise = fetch(cogUrl)
+        .then((r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.arrayBuffer();
+        })
+        .then((buf) => fromArrayBuffer(buf))
+        .then((t) => t.getImage());
+      imageCache.set(cogUrl, fallbackPromise);
+      img = await readCenter();
     }
 
-    const px = Math.min(
-      width - 1,
-      Math.max(0, Math.floor(((targetX - minX) / (maxX - minX)) * width))
-    );
-    const py = Math.min(
-      height - 1,
-      Math.max(0, Math.floor(((maxY - targetY) / (maxY - minY)) * height))
-    );
+    if (!img) return null;
 
-    const rasters = await image.readRasters({
-      window: [px, py, px + 1, py + 1],
-    });
-    const band = rasters[0] as ArrayLike<number>;
+    const band = rasters![0] as ArrayLike<number>;
     const raw = band?.[0];
-    const nodata = image.getGDALNoData();
+    const nodata = img.getGDALNoData();
 
-    if (
-      raw === undefined ||
-      Number.isNaN(raw) ||
-      (nodata !== null && Math.abs(raw - nodata) < 1e-6) ||
-      raw <= -9990
-    ) {
-      return null;
+    if (isValidRasterValue(raw, nodata)) {
+      return Number(raw.toFixed(3));
     }
 
-    return Number(raw.toFixed(3));
+    // Coastal pixel fallback (3x3 window) for coarse regional climate/seismic rasters (~10-18 km)
+    if (coastalNeighborFallback) {
+      const x0 = Math.max(0, px - 1);
+      const y0 = Math.max(0, py - 1);
+      const x1 = Math.min(width, px + 2);
+      const y1 = Math.min(height, py + 2);
+      const winRasters = await img.readRasters({ window: [x0, y0, x1, y1] });
+      const winBand = winRasters[0] as ArrayLike<number>;
+      let sum = 0;
+      let count = 0;
+      for (let i = 0; i < winBand.length; i += 1) {
+        const v = winBand[i];
+        if (isValidRasterValue(v, nodata)) {
+          sum += v;
+          count += 1;
+        }
+      }
+      if (count > 0) {
+        return Number((sum / count).toFixed(3));
+      }
+    }
+
+    return null;
   } catch {
     return null;
   }

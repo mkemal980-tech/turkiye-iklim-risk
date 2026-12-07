@@ -304,6 +304,8 @@ export type SiteSetting = 'kiyi_seridi' | 'dere_ova' | 'ic_yuksek';
 export type DependencyLevel = 'dusuk' | 'orta' | 'yuksek';
 export type AdaptiveCapacityLevel = 'guclu' | 'kismi' | 'yok';
 export type CurrencyCode = 'TRY' | 'EUR' | 'USD';
+export type ExportMarketExposure = 'ic_pazar' | 'kuresel_karma' | 'ab_agirlikli';
+export type IeaScenarioId = 'steps' | 'aps' | 'nze';
 
 export interface CompanyProfile {
   isCustomized: boolean;
@@ -317,10 +319,81 @@ export interface CompanyProfile {
   coolingDependency: DependencyLevel;
   hasHazmat: boolean;
   adaptiveCapacity: AdaptiveCapacityLevel;
+  exportMarket: ExportMarketExposure;
+  carbonIntensity: DependencyLevel;
+  renewableSharePct: number;
+  annualEmissionsTonCo2: number | null;
   currency: CurrencyCode;
   assetValue: number | null;
   annualRevenue: number | null;
   annualEnergyWaterOpex: number | null;
+}
+
+export interface DetailedClimateBreakdown {
+  warmingC: number;
+  precipChangePct: number;
+  extraHotDays35C: number;
+  coolingDemandIncreasePct: number;
+  laborProductivityLossPct: number;
+  extremePrecipIntensityIncreasePct: number;
+  droughtScore: number;
+  droughtLevel: RiskLevel;
+  waterStressScore5: number;
+  waterStressLabel: string;
+  waterAllocationRiskScore: number;
+  waterAllocationLevel: RiskLevel;
+  fireWeatherScore: number;
+  fireWeatherLevel: RiskLevel;
+}
+
+export interface IeaMilestoneRow {
+  year: 2030 | 2040 | 2050;
+  euCbamPriceUsd: number;
+  trDomesticPriceUsd: number;
+  effectiveCarbonPriceUsd: number;
+  gridCleanSharePct: number;
+  residualEmissionsTonCo2: number | null;
+  annualCarbonCostUsd: number | null;
+  annualTransitionOpexInCurrency: number | null;
+  energyOpexPressurePct: number;
+  transitionRiskScore: number;
+  transitionRiskLevel: RiskLevel;
+  impliedPhysicalScore2050: number;
+}
+
+export interface IeaScenarioProfile {
+  id: IeaScenarioId;
+  code: 'STEPS' | 'APS' | 'NZE';
+  name: string;
+  warming2100C: string;
+  ipccCounterpart: string;
+  policySummary: string;
+  strategicTradeoff: string;
+  milestones: IeaMilestoneRow[];
+  transitionScore2030: number;
+  transitionLevel2030: RiskLevel;
+  transitionScore2050: number;
+  transitionLevel2050: RiskLevel;
+  physicalRiskScore2050: number;
+  physicalRiskLevel2050: RiskLevel;
+}
+
+export interface TransitionRiskChannel {
+  id: 'policy_cbam' | 'tech_stranded' | 'market_csrd' | 'finance_reputation';
+  channel: string;
+  level: RiskLevel;
+  score: number;
+  mechanism: string;
+  mitigationAction: string;
+}
+
+export interface IeaTransitionAssessment {
+  emissionsTonCo2: number | null;
+  emissionsSource: 'user' | 'sector-benchmark' | 'none';
+  scope1SharePct: number;
+  cbamExposureWeightPct: number;
+  scenarios: Record<IeaScenarioId, IeaScenarioProfile>;
+  channels: TransitionRiskChannel[];
 }
 
 export interface SectorWeights {
@@ -355,6 +428,7 @@ export interface TailoredHorizonRow {
     subsidence: number;
   };
   coastal: Record<ClimateScenarioId, CoastalFloodEvaluation>;
+  climateDetails: Record<ClimateScenarioId, DetailedClimateBreakdown>;
   dominantHazard: Record<ClimateScenarioId, string>;
 }
 
@@ -422,6 +496,7 @@ export interface CompanyRiskAssessment {
   };
   elevationM: number | null;
   horizons: TailoredHorizonRow[];
+  ieaTransition: IeaTransitionAssessment;
   recommendations: TailoredRecommendation[];
   opportunities: ClimateOpportunity[];
   financialImpact: FinancialRiskSummary | null;

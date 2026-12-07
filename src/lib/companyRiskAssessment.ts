@@ -8,8 +8,15 @@ import {
   CompanyRiskAssessment,
   CurrencyCode,
   DependencyLevel,
+  DetailedClimateBreakdown,
+  ExportMarketExposure,
   FinancialHorizonRow,
   FinancialRiskSummary,
+  IeaMilestoneRow,
+  IeaScenarioId,
+  IeaScenarioProfile,
+  IeaTransitionAssessment,
+  LongTermHorizonRow,
   LongTermRiskProfile,
   RiskLevel,
   SectorId,
@@ -17,6 +24,7 @@ import {
   SiteSetting,
   TailoredHorizonRow,
   TailoredRecommendation,
+  TransitionRiskChannel,
 } from '../types/risk';
 
 const STORAGE_KEY = 'turkiye_iklim_company_profile_v1';
@@ -26,9 +34,16 @@ export interface SectorDefinition {
   label: string;
   shortDesc: string;
   weights: SectorWeights;
+  scope1SharePct: number;
   defaults: Pick<
     CompanyProfile,
-    'siteSetting' | 'hasBasement' | 'waterDependency' | 'coolingDependency' | 'hasHazmat'
+    | 'siteSetting'
+    | 'hasBasement'
+    | 'waterDependency'
+    | 'coolingDependency'
+    | 'hasHazmat'
+    | 'exportMarket'
+    | 'carbonIntensity'
   >;
 }
 
@@ -38,12 +53,15 @@ export const SECTOR_PROFILES: Record<SectorId, SectorDefinition> = {
     label: 'Genel Konum (Dengeli)',
     shortDesc: 'Tüm fiziksel tehlikeleri dengeli ağırlıklarla (ham tehlike) değerlendirir.',
     weights: { seismic: 0.25, flood: 0.2, climate: 0.25, water: 0.2, subsidence: 0.1 },
+    scope1SharePct: 40,
     defaults: {
       siteSetting: 'ic_yuksek',
       hasBasement: false,
       waterDependency: 'orta',
       coolingDependency: 'orta',
       hasHazmat: false,
+      exportMarket: 'kuresel_karma',
+      carbonIntensity: 'orta',
     },
   },
   turizm_otel: {
@@ -51,12 +69,15 @@ export const SECTOR_PROFILES: Record<SectorId, SectorDefinition> = {
     label: 'Kıyı Oteli / Turizm Tesisi',
     shortDesc: 'Kıyı taşkını, deniz seviyesi yükselmesi, sıcak dalgası ve yaz su/soğutma yükü odaklı.',
     weights: { seismic: 0.22, flood: 0.24, climate: 0.3, water: 0.18, subsidence: 0.06 },
+    scope1SharePct: 30,
     defaults: {
       siteSetting: 'kiyi_seridi',
       hasBasement: false,
       waterDependency: 'orta',
       coolingDependency: 'yuksek',
       hasHazmat: false,
+      exportMarket: 'kuresel_karma',
+      carbonIntensity: 'orta',
     },
   },
   tekstil_boyahane: {
@@ -64,12 +85,15 @@ export const SECTOR_PROFILES: Record<SectorId, SectorDefinition> = {
     label: 'Tekstil / Boyahane & Terbiye',
     shortDesc: 'Proses suyu bağımlılığı, havza kısıtı, fabrika taşkını ve NATECH kimyasal riski odaklı.',
     weights: { seismic: 0.18, flood: 0.24, climate: 0.14, water: 0.34, subsidence: 0.1 },
+    scope1SharePct: 55,
     defaults: {
       siteSetting: 'dere_ova',
       hasBasement: false,
       waterDependency: 'yuksek',
       coolingDependency: 'orta',
       hasHazmat: true,
+      exportMarket: 'ab_agirlikli',
+      carbonIntensity: 'yuksek',
     },
   },
   sanayi_osb: {
@@ -77,12 +101,15 @@ export const SECTOR_PROFILES: Record<SectorId, SectorDefinition> = {
     label: 'Sanayi Üretim / OSB Tesisi',
     shortDesc: 'Makine/altyapı sismik dayanımı, OSB taşkını, kimyasal güvenlik ve zemin çökmesi.',
     weights: { seismic: 0.28, flood: 0.24, climate: 0.16, water: 0.18, subsidence: 0.14 },
+    scope1SharePct: 50,
     defaults: {
       siteSetting: 'dere_ova',
       hasBasement: false,
       waterDependency: 'orta',
       coolingDependency: 'orta',
       hasHazmat: true,
+      exportMarket: 'ab_agirlikli',
+      carbonIntensity: 'yuksek',
     },
   },
   gida_tarim: {
@@ -90,12 +117,15 @@ export const SECTOR_PROFILES: Record<SectorId, SectorDefinition> = {
     label: 'Tarım, Soğuk Zincir & Gıda',
     shortDesc: 'Kuraklık, sulama/proses suyu stresi ve aşırı sıcaklara bağlı verim/soğutma riski.',
     weights: { seismic: 0.1, flood: 0.18, climate: 0.34, water: 0.32, subsidence: 0.06 },
+    scope1SharePct: 42,
     defaults: {
       siteSetting: 'dere_ova',
       hasBasement: false,
       waterDependency: 'yuksek',
       coolingDependency: 'yuksek',
       hasHazmat: false,
+      exportMarket: 'kuresel_karma',
+      carbonIntensity: 'orta',
     },
   },
   lojistik_depo: {
@@ -103,12 +133,15 @@ export const SECTOR_PROFILES: Record<SectorId, SectorDefinition> = {
     label: 'Lojistik Merkezi / Antrepo',
     shortDesc: 'Zemin seviyesi sel/stok hasarı, sismik raf devrilmesi ve zemin oturması odaklı.',
     weights: { seismic: 0.24, flood: 0.32, climate: 0.2, water: 0.08, subsidence: 0.16 },
+    scope1SharePct: 48,
     defaults: {
       siteSetting: 'dere_ova',
       hasBasement: false,
       waterDependency: 'dusuk',
       coolingDependency: 'orta',
       hasHazmat: false,
+      exportMarket: 'kuresel_karma',
+      carbonIntensity: 'orta',
     },
   },
   enerji_altyapi: {
@@ -116,12 +149,15 @@ export const SECTOR_PROFILES: Record<SectorId, SectorDefinition> = {
     label: 'Enerji / Veri Merkezi & Altyapı',
     shortDesc: 'Aşırı sıcakta verim/soğutma kaybı, sismik şebeke dayanımı ve su soğutma stresi.',
     weights: { seismic: 0.24, flood: 0.22, climate: 0.26, water: 0.18, subsidence: 0.1 },
+    scope1SharePct: 45,
     defaults: {
       siteSetting: 'ic_yuksek',
       hasBasement: false,
       waterDependency: 'orta',
       coolingDependency: 'yuksek',
       hasHazmat: false,
+      exportMarket: 'ic_pazar',
+      carbonIntensity: 'yuksek',
     },
   },
   ticari_konut: {
@@ -129,12 +165,15 @@ export const SECTOR_PROFILES: Record<SectorId, SectorDefinition> = {
     label: 'Ticari Bina / Ofis & Konut',
     shortDesc: 'Can güvenliği (deprem), bodrum/otopark su basması ve kentsel ısı adası odaklı.',
     weights: { seismic: 0.32, flood: 0.22, climate: 0.22, water: 0.14, subsidence: 0.1 },
+    scope1SharePct: 30,
     defaults: {
       siteSetting: 'ic_yuksek',
       hasBasement: true,
       waterDependency: 'dusuk',
       coolingDependency: 'orta',
       hasHazmat: false,
+      exportMarket: 'ic_pazar',
+      carbonIntensity: 'dusuk',
     },
   },
 };
@@ -158,6 +197,18 @@ export const DEPENDENCY_LABELS: Record<DependencyLevel, string> = {
   yuksek: 'Yüksek',
 };
 
+export const EXPORT_MARKET_LABELS: Record<ExportMarketExposure, string> = {
+  ic_pazar: 'İç Pazar Odaklı (Türkiye Ulusal ETS)',
+  kuresel_karma: 'Küresel / Karma İhracat (%35 AB / SKDM)',
+  ab_agirlikli: 'AB İhracat Ağırlıklı (AB SKDM / CBAM & CSRD)',
+};
+
+export const CARBON_INTENSITY_LABELS: Record<DependencyLevel, string> = {
+  dusuk: 'Düşük (Ofis, Hizmet, Hafif Montaj)',
+  orta: 'Orta (Ticari, Otel, Soğuk Zincir, Lojistik)',
+  yuksek: 'Yüksek (Isıl Proses, Boyahane, Ağır Sanayi)',
+};
+
 export const ADAPTIVE_LABELS: Record<AdaptiveCapacityLevel, string> = {
   guclu: 'Güçlü (BCP, sigorta, teknik önlem var)',
   kismi: 'Kısmi (Temel önlem / sigorta)',
@@ -176,6 +227,10 @@ export const DEFAULT_COMPANY_PROFILE: CompanyProfile = {
   coolingDependency: 'orta',
   hasHazmat: false,
   adaptiveCapacity: 'kismi',
+  exportMarket: 'kuresel_karma',
+  carbonIntensity: 'orta',
+  renewableSharePct: 0,
+  annualEmissionsTonCo2: null,
   currency: 'TRY',
   assetValue: null,
   annualRevenue: null,
@@ -193,7 +248,29 @@ export function loadCompanyProfile(): CompanyProfile {
     if (!parsed || typeof parsed !== 'object' || !SECTOR_PROFILES[parsed.sector as SectorId]) {
       return { ...DEFAULT_COMPANY_PROFILE };
     }
-    return { ...DEFAULT_COMPANY_PROFILE, ...parsed };
+    const secDefaults = SECTOR_PROFILES[parsed.sector as SectorId].defaults;
+    const validMarket: ExportMarketExposure =
+      parsed.exportMarket && EXPORT_MARKET_LABELS[parsed.exportMarket]
+        ? parsed.exportMarket
+        : secDefaults.exportMarket;
+    const validCarbon: DependencyLevel =
+      parsed.carbonIntensity && DEPENDENCY_LABELS[parsed.carbonIntensity]
+        ? parsed.carbonIntensity
+        : secDefaults.carbonIntensity;
+    const renPct = Number.isFinite(parsed.renewableSharePct)
+      ? Math.max(0, Math.min(100, Math.round(Number(parsed.renewableSharePct))))
+      : 0;
+    return {
+      ...DEFAULT_COMPANY_PROFILE,
+      ...parsed,
+      exportMarket: validMarket,
+      carbonIntensity: validCarbon,
+      renewableSharePct: renPct,
+      annualEmissionsTonCo2:
+        typeof parsed.annualEmissionsTonCo2 === 'number' && parsed.annualEmissionsTonCo2 > 0
+          ? Math.round(parsed.annualEmissionsTonCo2)
+          : null,
+    };
   } catch {
     return { ...DEFAULT_COMPANY_PROFILE };
   }
@@ -553,7 +630,31 @@ function buildTailoredRecommendations(
     });
   }
 
-  // 8. Governance / Insurance if adaptive capacity is weak
+  // 8. IEA Transition / Carbon Pricing & CBAM Mitigation Action
+  if (
+    profile.isCustomized &&
+    (profile.carbonIntensity === 'yuksek' ||
+      profile.exportMarket === 'ab_agirlikli' ||
+      (profile.renewableSharePct ?? 0) < 25)
+  ) {
+    recs.push({
+      id: 'iea_decarbonization_cbam',
+      priority:
+        profile.exportMarket === 'ab_agirlikli' && profile.carbonIntensity === 'yuksek'
+          ? 'Kritik'
+          : 'Yüksek',
+      domain: 'IEA NZE/APS Karbonsuzlaşma & AB SKDM',
+      impact: `IEA APS/NZE senaryolarında 2030–2050 karbon fiyatları $45–$250/tCO₂e bandına yükselmektedir${
+        profile.exportMarket === 'ab_agirlikli'
+          ? '; AB SKDM (CBAM) ve CSRD tedarik zinciri yükümlülükleri doğrudan maliyet ve pazar erişim riski oluşturur'
+          : ''
+      }.`,
+      action:
+        'ISO 14064-1 Kapsam 1–2–3 karbon envanteri kurun; öz tüketim GES / YEK-G sertifikası ile Kapsam 2’yi sıfırlayın ve ısıl proseslerde ısı pompası/elektrifikasyon yol haritası başlatın.',
+    });
+  }
+
+  // 9. Governance / Insurance if adaptive capacity is weak
   if (profile.adaptiveCapacity === 'yok') {
     recs.push({
       id: 'bcp_insurance_upgrade',
@@ -984,6 +1085,424 @@ function buildClimateOpportunities(
   return opps;
 }
 
+function computeDetailedClimateBreakdown(
+  row: LongTermHorizonRow,
+  ssp: ClimateScenarioId,
+  profile: CompanyProfile,
+  baseWs: number | null,
+  elevationM: number | null
+): DetailedClimateBreakdown {
+  const warm = Math.max(0, row.warmingC[ssp] ?? 0);
+  const prec = row.precipChangePct[ssp] ?? 0;
+  const ws = row.waterStressScore[ssp] ?? baseWs ?? 0;
+  const wsLabel = row.waterStressLabel[ssp] || 'Veri Yok';
+
+  // IPCC AR6 WGI MED/WCA summer max shift (~9.5 extra >35°C days per +1°C warming)
+  const extraHotDays35C = Math.round(warm * 9.5);
+
+  // Cooling Degree Days (CDD) + chiller COP degradation elasticity (% per +1°C)
+  const coolElasticity: Record<DependencyLevel, number> = {
+    dusuk: 6.5,
+    orta: 8.5,
+    yuksek: 11.0,
+  };
+  const coolingDemandIncreasePct = Number(
+    (warm * (coolElasticity[profile.coolingDependency] ?? 8.5)).toFixed(1)
+  );
+
+  // ILO / ISO 7243 WBGT thermal labor productivity impact
+  const sectorLaborHeatMult: Record<SectorId, number> = {
+    genel: 0.9,
+    turizm_otel: 1.05,
+    tekstil_boyahane: 1.15,
+    sanayi_osb: 1.1,
+    gida_tarim: 1.3,
+    lojistik_depo: 1.0,
+    enerji_altyapi: 0.85,
+    ticari_konut: 0.55,
+  };
+  const laborProductivityLossPct = Number(
+    clamp(warm * 1.15 * (sectorLaborHeatMult[profile.sector] ?? 0.9), 0, 12).toFixed(1)
+  );
+
+  // IPCC AR6 Ch. 11 Clausius-Clapeyron extreme 24h cloudburst scaling (~7% per +1°C)
+  const extremePrecipIntensityIncreasePct = Number((warm * 7.0).toFixed(1));
+
+  // Combined meteorological & evaporative (Penman-Monteith PET) drought pressure
+  const precipDeficitComponent = prec < 0 ? Math.abs(prec) * 2.1 : -Math.min(8, prec * 0.25);
+  const petComponent = warm * 10.5;
+  const droughtScore = clamp(Math.round(precipDeficitComponent + petComponent), 5, 100);
+  const droughtLevel = scoreToLevel(droughtScore);
+
+  // Basin water curtailment / allocation risk (WRI Aqueduct 4.0 + process water dependency)
+  const waterDepBonus =
+    profile.waterDependency === 'yuksek' ? 15 : profile.waterDependency === 'orta' ? 6 : 0;
+  const waterAllocationRiskScore = clamp(Math.round((ws / 5) * 85 + waterDepBonus), 5, 100);
+  const waterAllocationLevel = scoreToLevel(waterAllocationRiskScore);
+
+  // EFFIS / Canadian Fire Weather Index (FWI) regional proxy
+  const elevModeration = elevationM !== null && elevationM > 1600 ? -10 : 0;
+  const fireDrying = prec < 0 ? Math.abs(prec) * 1.4 : -Math.min(10, prec * 0.3);
+  const fireWeatherScore = clamp(
+    Math.round(12 + warm * 14 + fireDrying + elevModeration),
+    5,
+    100
+  );
+  const fireWeatherLevel = scoreToLevel(fireWeatherScore);
+
+  return {
+    warmingC: Number(warm.toFixed(2)),
+    precipChangePct: Number(prec.toFixed(1)),
+    extraHotDays35C,
+    coolingDemandIncreasePct,
+    laborProductivityLossPct,
+    extremePrecipIntensityIncreasePct,
+    droughtScore,
+    droughtLevel,
+    waterStressScore5: Number(ws.toFixed(2)),
+    waterStressLabel: wsLabel,
+    waterAllocationRiskScore,
+    waterAllocationLevel,
+    fireWeatherScore,
+    fireWeatherLevel,
+  };
+}
+
+interface IeaScenarioSpec {
+  id: IeaScenarioId;
+  code: 'STEPS' | 'APS' | 'NZE';
+  name: string;
+  warming2100C: string;
+  ipccCounterpart: string;
+  policySummary: string;
+  strategicTradeoff: string;
+  euCbamUsd: Record<2030 | 2040 | 2050, number>;
+  trEtsUsd: Record<2030 | 2040 | 2050, number>;
+  gridCleanSharePct: Record<2030 | 2040 | 2050, number>;
+  residualGridCarbonFactor: Record<2030 | 2040 | 2050, number>;
+  physicalMitigationDampener2050: number;
+}
+
+const IEA_WEO_SPECS: Record<IeaScenarioId, IeaScenarioSpec> = {
+  steps: {
+    id: 'steps',
+    code: 'STEPS',
+    name: 'Mevcut Politikalar Senaryosu (Stated Policies)',
+    warming2100C: '~2.4 °C',
+    ipccCounterpart: 'IPCC SSP2-4.5 eşdeğeri',
+    policySummary:
+      'Yalnızca yürürlükteki mevzuat uygulanır. Yerel karbon fiyatı ılımlı kalırken AB ihracatında SKDM (CBAM) maliyeti devam eder; kronik sıcak ve su stresi 2040 sonrasında belirginleşir.',
+    strategicTradeoff:
+      'Kısa vadede düşük yerel geçiş maliyeti; orta-uzun vadede yüksek fiziksel iklim, su stresi ve soğutma OPEX kaybı.',
+    euCbamUsd: { 2030: 95, 2040: 110, 2050: 125 },
+    trEtsUsd: { 2030: 18, 2040: 28, 2050: 38 },
+    gridCleanSharePct: { 2030: 52, 2040: 62, 2050: 72 },
+    residualGridCarbonFactor: { 2030: 0.86, 2040: 0.68, 2050: 0.52 },
+    physicalMitigationDampener2050: 1.0,
+  },
+  aps: {
+    id: 'aps',
+    code: 'APS',
+    name: 'Açıklanan Taahhütler Senaryosu (Announced Pledges)',
+    warming2100C: '~1.7 °C',
+    ipccCounterpart: 'Türkiye 2053 Net Sıfır & NDC uyumlu',
+    policySummary:
+      'Türkiye 2053 Net Sıfır hedefi, Ulusal ETS ve AB Yeşil Mutabakat taahhütlerinin zamanında uygulandığı referans kurumsal planlama senaryosudur.',
+    strategicTradeoff:
+      '2030–2045 döneminde belirgin karbon fiyatı ve elektrifikasyon yatırımı; karşılığında 2050 sonrası fiziksel iklim aşırılıklarının dizginlenmesi.',
+    euCbamUsd: { 2030: 135, 2040: 175, 2050: 200 },
+    trEtsUsd: { 2030: 45, 2040: 90, 2050: 135 },
+    gridCleanSharePct: { 2030: 60, 2040: 78, 2050: 90 },
+    residualGridCarbonFactor: { 2030: 0.74, 2040: 0.42, 2050: 0.2 },
+    physicalMitigationDampener2050: 0.78,
+  },
+  nze: {
+    id: 'nze',
+    code: 'NZE',
+    name: '2050 Net Sıfır Emisyon Senaryosu (Net Zero by 2050)',
+    warming2100C: '~1.5 °C',
+    ipccCounterpart: 'IPCC SSP1-1.9 (1.5 °C) normatif patika',
+    policySummary:
+      'IEA WEO-2024 normatif 1.5 °C patikası. 2030’a kadar yenilenebilir kapasite 3 katına çıkar; yüksek karbon fiyatı ($90–$250/tCO₂) fosil kazan ve karbon yoğun varlıklarda erken atıl varlık riski yaratır.',
+    strategicTradeoff:
+      '2026–2035 döneminde en yüksek geçiş ve karbon fiyat şoku; uzun vadede en düşük fiziksel iklim hasarı ve yeşil finansman avantajı.',
+    euCbamUsd: { 2030: 140, 2040: 205, 2050: 250 },
+    trEtsUsd: { 2030: 90, 2040: 160, 2050: 200 },
+    gridCleanSharePct: { 2030: 68, 2040: 92, 2050: 99 },
+    residualGridCarbonFactor: { 2030: 0.6, 2040: 0.16, 2050: 0.03 },
+    physicalMitigationDampener2050: 0.66,
+  },
+};
+
+function computeIeaTransitionAssessment(
+  profile: CompanyProfile,
+  tailoredHorizons: TailoredHorizonRow[],
+  financialImpact: FinancialRiskSummary | null
+): IeaTransitionAssessment {
+  const sectorDef = SECTOR_PROFILES[profile.sector] ?? SECTOR_PROFILES.genel;
+  const scope1SharePct = sectorDef.scope1SharePct;
+  const scope1Frac = scope1SharePct / 100;
+  const scope2Frac = 1 - scope1Frac;
+
+  const cbamWeightMap: Record<ExportMarketExposure, number> = {
+    ic_pazar: 0,
+    kuresel_karma: 0.35,
+    ab_agirlikli: 0.6,
+  };
+  const cbamFrac = cbamWeightMap[profile.exportMarket] ?? 0.35;
+  const cbamExposureWeightPct = Math.round(cbamFrac * 100);
+
+  const carbonIntMultMap: Record<DependencyLevel, number> = {
+    dusuk: 0.65,
+    orta: 1.0,
+    yuksek: 1.55,
+  };
+  const carbonIntMult = carbonIntMultMap[profile.carbonIntensity] ?? 1.0;
+  const renPct = clamp(profile.renewableSharePct ?? 0, 0, 100);
+  // Renewable share directly reduces Scope 2 grid electricity emissions
+  const scope2AfterUserRenewable = scope2Frac * (1 - renPct / 100);
+  const currentNetEmissionRatio = scope1Frac + scope2AfterUserRenewable;
+
+  // Estimate or use declared Scope 1+2 emissions (tCO2e/year)
+  let emissionsTonCo2: number | null = null;
+  let emissionsSource: 'user' | 'sector-benchmark' | 'none' = 'none';
+
+  if (profile.annualEmissionsTonCo2 && profile.annualEmissionsTonCo2 > 0) {
+    emissionsTonCo2 = Math.round(profile.annualEmissionsTonCo2);
+    emissionsSource = 'user';
+  } else if (financialImpact && financialImpact.effectiveOpexBase > 0) {
+    // Currency-calibrated physical emission intensity per unit of energy/water OPEX
+    const tonPerOpexUnit: Record<CurrencyCode, number> = {
+      TRY: 0.00011, // ~0.11 tCO2e per 1,000 TRY energy/water OPEX
+      EUR: 0.0041,  // ~4.1 tCO2e per 1,000 EUR energy/water OPEX
+      USD: 0.0038,  // ~3.8 tCO2e per 1,000 USD energy/water OPEX
+    };
+    const factor = tonPerOpexUnit[financialImpact.currency] ?? 0.00011;
+    const rawEst =
+      financialImpact.effectiveOpexBase * factor * carbonIntMult * currentNetEmissionRatio;
+    emissionsTonCo2 = Math.max(15, Math.round(rawEst));
+    emissionsSource = 'sector-benchmark';
+  }
+
+  // Reference 20-year (~2046/2050) pure climate-sensitive physical score (climate + water + flood/coastal)
+  const h20 =
+    tailoredHorizons.find((h) => h.horizonYears === 20) ??
+    tailoredHorizons[tailoredHorizons.length - 1];
+  const baseClimPhys2050 = h20
+    ? Math.round(
+        h20.adjustedHazards.climate.ssp245 * 0.42 +
+          h20.adjustedHazards.water.ssp245 * 0.36 +
+          h20.adjustedHazards.flood * 0.22
+      )
+    : 35;
+
+  const adaptTransitionDampener: Record<AdaptiveCapacityLevel, number> = {
+    guclu: 0.86,
+    kismi: 1.0,
+    yok: 1.12,
+  };
+  const adaptMult = adaptTransitionDampener[profile.adaptiveCapacity] ?? 1.0;
+  const milestoneYears: Array<2030 | 2040 | 2050> = [2030, 2040, 2050];
+
+  const buildScenarioProfile = (spec: IeaScenarioSpec): IeaScenarioProfile => {
+    const physicalRiskScore2050 = clamp(
+      Math.round(baseClimPhys2050 * spec.physicalMitigationDampener2050),
+      5,
+      100
+    );
+    const physicalRiskLevel2050 = scoreToLevel(physicalRiskScore2050);
+
+    const milestones: IeaMilestoneRow[] = milestoneYears.map((yr) => {
+      const euPrice = spec.euCbamUsd[yr];
+      const trPrice = spec.trEtsUsd[yr];
+      const effectiveCarbonPriceUsd = Math.round(
+        trPrice * (1 - cbamFrac) + euPrice * cbamFrac
+      );
+
+      // Unabated Scope 1 remains unless facility invests; remaining Scope 2 declines with national grid clean share
+      const residualEmissionFraction =
+        emissionsSource === 'user'
+          ? scope1Frac +
+            scope2Frac * Math.min(1 - renPct / 100, spec.residualGridCarbonFactor[yr])
+          : currentNetEmissionRatio > 0
+            ? (scope1Frac +
+                scope2AfterUserRenewable * spec.residualGridCarbonFactor[yr]) /
+              currentNetEmissionRatio
+            : 1;
+
+      const residualEmissionsTonCo2 =
+        emissionsTonCo2 !== null
+          ? Math.max(5, Math.round(emissionsTonCo2 * residualEmissionFraction))
+          : null;
+
+      const annualCarbonCostUsd =
+        residualEmissionsTonCo2 !== null
+          ? Math.round(residualEmissionsTonCo2 * effectiveCarbonPriceUsd)
+          : null;
+
+      // Dimensionless % surcharge on facility energy/water OPEX driven by effective carbon price & unabated intensity
+      const unabatedIntensityFactor =
+        carbonIntMult * (scope1Frac + scope2AfterUserRenewable * spec.residualGridCarbonFactor[yr]);
+      const energyOpexPressurePct = Number(
+        clamp((effectiveCarbonPriceUsd / 100) * 34 * unabatedIntensityFactor, 1.5, 135).toFixed(1)
+      );
+
+      const annualTransitionOpexInCurrency =
+        financialImpact && financialImpact.effectiveOpexBase > 0
+          ? Math.round(financialImpact.effectiveOpexBase * (energyOpexPressurePct / 100))
+          : null;
+
+      // Composite transition score (0-100): carbon price pressure + Scope 1 thermal lock-in + CBAM market pressure
+      const priceComponent = Math.min(58, (effectiveCarbonPriceUsd / 220) * 58);
+      const thermalLockInComponent = scope1Frac * 26 * carbonIntMult;
+      const marketCbamComponent = cbamFrac * 18;
+      const renMitigationBonus = (renPct / 100) * 14;
+      const transitionRiskScore = clamp(
+        Math.round(
+          (priceComponent + thermalLockInComponent + marketCbamComponent - renMitigationBonus) *
+            adaptMult
+        ),
+        5,
+        100
+      );
+
+      return {
+        year: yr,
+        euCbamPriceUsd: euPrice,
+        trDomesticPriceUsd: trPrice,
+        effectiveCarbonPriceUsd,
+        gridCleanSharePct: spec.gridCleanSharePct[yr],
+        residualEmissionsTonCo2,
+        annualCarbonCostUsd,
+        annualTransitionOpexInCurrency,
+        energyOpexPressurePct,
+        transitionRiskScore,
+        transitionRiskLevel: scoreToLevel(transitionRiskScore),
+        impliedPhysicalScore2050: physicalRiskScore2050,
+      };
+    });
+
+    const m2030 = milestones[0];
+    const m2050 = milestones[2];
+
+    return {
+      id: spec.id,
+      code: spec.code,
+      name: spec.name,
+      warming2100C: spec.warming2100C,
+      ipccCounterpart: spec.ipccCounterpart,
+      policySummary: spec.policySummary,
+      strategicTradeoff: spec.strategicTradeoff,
+      milestones,
+      transitionScore2030: m2030.transitionRiskScore,
+      transitionLevel2030: m2030.transitionRiskLevel,
+      transitionScore2050: m2050.transitionRiskScore,
+      transitionLevel2050: m2050.transitionRiskLevel,
+      physicalRiskScore2050,
+      physicalRiskLevel2050,
+    };
+  };
+
+  const scenarios: Record<IeaScenarioId, IeaScenarioProfile> = {
+    steps: buildScenarioProfile(IEA_WEO_SPECS.steps),
+    aps: buildScenarioProfile(IEA_WEO_SPECS.aps),
+    nze: buildScenarioProfile(IEA_WEO_SPECS.nze),
+  };
+
+  // 4 TSRS S2 / TCFD Transition Risk Channels (benchmarked on APS 2030-2040 institutional planning horizon)
+  const aps2030 = scenarios.aps.milestones[0];
+  const nze2030 = scenarios.nze.milestones[0];
+
+  const policyScore = clamp(
+    Math.round(
+      (aps2030.effectiveCarbonPriceUsd / 140) * 55 +
+        cbamFrac * 28 +
+        (profile.carbonIntensity === 'yuksek' ? 16 : profile.carbonIntensity === 'orta' ? 8 : 2)
+    ),
+    8,
+    100
+  );
+  const techScore = clamp(
+    Math.round(
+      scope1Frac * 62 * carbonIntMult +
+        (1 - renPct / 100) * 20 +
+        (profile.buildingEra === '1999_oncesi' ? 10 : 0)
+    ),
+    8,
+    100
+  );
+  const marketScore = clamp(
+    Math.round(
+      cbamFrac * 48 +
+        (profile.carbonIntensity === 'yuksek' ? 28 : profile.carbonIntensity === 'orta' ? 18 : 8) +
+        (profile.waterDependency === 'yuksek' ? 12 : 4)
+    ),
+    8,
+    100
+  );
+  const financeScore = clamp(
+    Math.round(
+      (scenarios.aps.transitionScore2030 * 0.55 + baseClimPhys2050 * 0.45) * adaptMult
+    ),
+    8,
+    100
+  );
+
+  const channels: TransitionRiskChannel[] = [
+    {
+      id: 'policy_cbam',
+      channel: 'Politika & Karbon Fiyatlama (Ulusal ETS / AB SKDM)',
+      level: scoreToLevel(policyScore),
+      score: policyScore,
+      mechanism: `2030 efektif karbon fiyatı IEA APS’te $${aps2030.effectiveCarbonPriceUsd}/tCO₂e, NZE’de $${nze2030.effectiveCarbonPriceUsd}/tCO₂e seviyesine çıkmaktadır (${EXPORT_MARKET_LABELS[profile.exportMarket]}).`,
+      mitigationAction:
+        'ISO 14064-1 ürün/tesis karbon doğrulaması kurun; iç karbon fiyatı ($50–$90/tCO₂e) ile yatırım fizibilitelerini test edin.',
+    },
+    {
+      id: 'tech_stranded',
+      channel: 'Teknoloji & Atıl Varlık (Stranded Asset) Riski',
+      level: scoreToLevel(techScore),
+      score: techScore,
+      mechanism: `Sektörel emisyonların yaklaşık %${scope1SharePct}’i Kapsam 1 ısıl/yakıt kaynaklıdır. Fosil yakıtlı kazan, fırın veya soğutma ekipmanları ekonomik ömrü dolmadan karbon maliyeti nedeniyle atıl kalabilir.`,
+      mitigationAction:
+        'Düşük/orta sıcaklık proses ısılarında endüstriyel ısı pompası ve elektrifikasyona geçin; öz tüketim GES payını (mevcut %' +
+        renPct +
+        ') artırın.',
+    },
+    {
+      id: 'market_csrd',
+      channel: 'Pazar & Tedarik Zinciri (CSRD Kapsam 3 Elemesi)',
+      level: scoreToLevel(marketScore),
+      score: marketScore,
+      mechanism:
+        profile.exportMarket === 'ab_agirlikli'
+          ? 'AB alıcıları CSRD/ESRS E1 kapsamında tedarikçilerden doğrulanmış emisyon azaltım patikası ve düşük su ayak izi talep etmektedir.'
+          : 'Enerji ve hammadde fiyatlarındaki karbon geçiş maliyeti tedarik zinciri girdi maliyetlerini yukarı yönlü baskılamaktadır.',
+      mitigationAction:
+        'EPD (Çevresel Ürün Beyanı) / yeşil tesis sertifikasyonu hazırlayarak düşük karbonlu ürün grubunda pazar payı koruyun.',
+    },
+    {
+      id: 'finance_reputation',
+      channel: 'Yeşil Finansman, Taksonomi & Sigorta Erişimi',
+      level: scoreToLevel(financeScore),
+      score: financeScore,
+      mechanism:
+        'Bankalar ve sigortacılar kredi/teminat fiyatlamasında TSRS S2 fiziksel uyum + IEA NZE/APS geçiş planı şartını standartlaştırmaktadır.',
+      mitigationAction:
+        'Bu rapordaki fiziksel uyum + IEA geçiş matrisini TSRS S2 açıklamalarınıza entegre ederek sürdürülebilirlik bağlantılı kredi (SLL) marj avantajı sağlayın.',
+    },
+  ];
+
+  return {
+    emissionsTonCo2,
+    emissionsSource,
+    scope1SharePct,
+    cbamExposureWeightPct,
+    scenarios,
+    channels,
+  };
+}
+
 export function assessCompanyRisk(
   locationProfile: LongTermRiskProfile,
   profile: CompanyProfile,
@@ -1005,6 +1524,20 @@ export function assessCompanyRisk(
       elevationM,
       row.targetYear,
       'ssp585'
+    );
+    const climateDetails245 = computeDetailedClimateBreakdown(
+      row,
+      'ssp245',
+      profile,
+      locationProfile.waterBasin.baselineScore,
+      elevationM
+    );
+    const climateDetails585 = computeDetailedClimateBreakdown(
+      row,
+      'ssp585',
+      profile,
+      locationProfile.waterBasin.baselineScore,
+      elevationM
     );
 
     const combinedRawFlood245 = Math.max(row.hazardScores.flood, coastal245.score ?? 0);
@@ -1105,6 +1638,10 @@ export function assessCompanyRisk(
         ssp245: coastal245,
         ssp585: coastal585,
       },
+      climateDetails: {
+        ssp245: climateDetails245,
+        ssp585: climateDetails585,
+      },
       dominantHazard: {
         ssp245: findDominantHazard({
           seismic: adjSeismic,
@@ -1137,6 +1674,7 @@ export function assessCompanyRisk(
     horizons,
     multipliers.adaptive
   );
+  const ieaTransition = computeIeaTransitionAssessment(profile, horizons, financialImpact);
 
   return {
     profile,
@@ -1145,6 +1683,7 @@ export function assessCompanyRisk(
     multipliers,
     elevationM,
     horizons,
+    ieaTransition,
     recommendations,
     opportunities,
     financialImpact,

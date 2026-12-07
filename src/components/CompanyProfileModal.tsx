@@ -3,8 +3,10 @@ import { Building2, RotateCcw, ShieldCheck, X } from 'lucide-react';
 import {
   ADAPTIVE_LABELS,
   BUILDING_ERA_LABELS,
+  CARBON_INTENSITY_LABELS,
   DEFAULT_COMPANY_PROFILE,
   DEPENDENCY_LABELS,
+  EXPORT_MARKET_LABELS,
   SECTOR_PROFILES,
   SITE_SETTING_LABELS,
 } from '../lib/companyRiskAssessment';
@@ -14,6 +16,7 @@ import {
   CompanyProfile,
   CurrencyCode,
   DependencyLevel,
+  ExportMarketExposure,
   SectorId,
   SiteSetting,
 } from '../types/risk';
@@ -53,6 +56,8 @@ export function CompanyProfileModal({
       waterDependency: def.defaults.waterDependency,
       coolingDependency: def.defaults.coolingDependency,
       hasHazmat: def.defaults.hasHazmat,
+      exportMarket: def.defaults.exportMarket,
+      carbonIntensity: def.defaults.carbonIntensity,
     }));
   };
 
@@ -76,6 +81,8 @@ export function CompanyProfileModal({
 
     const hasCustomDetails =
       hasFinancials ||
+      (draft.annualEmissionsTonCo2 ?? 0) > 0 ||
+      draft.renewableSharePct > 0 ||
       draft.sector !== 'genel' ||
       draft.companyName.trim().length > 0 ||
       draft.facilityName.trim().length > 0 ||
@@ -85,7 +92,9 @@ export function CompanyProfileModal({
       draft.waterDependency !== DEFAULT_COMPANY_PROFILE.waterDependency ||
       draft.coolingDependency !== DEFAULT_COMPANY_PROFILE.coolingDependency ||
       draft.hasHazmat !== DEFAULT_COMPANY_PROFILE.hasHazmat ||
-      draft.adaptiveCapacity !== DEFAULT_COMPANY_PROFILE.adaptiveCapacity;
+      draft.adaptiveCapacity !== DEFAULT_COMPANY_PROFILE.adaptiveCapacity ||
+      draft.exportMarket !== DEFAULT_COMPANY_PROFILE.exportMarket ||
+      draft.carbonIntensity !== DEFAULT_COMPANY_PROFILE.carbonIntensity;
 
     onSave({
       ...draft,
@@ -337,11 +346,114 @@ export function CompanyProfileModal({
             </div>
           </div>
 
+          {/* IEA Transition & Carbon Profile */}
+          <div className="space-y-3 rounded-2xl border border-[#190a2d]/12 bg-[#f4f2f8]/65 p-4">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#190a2d]">
+              3. İklim Geçişi & Karbon Profili (IEA WEO STEPS / APS / NZE Analizi)
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block text-[11px] font-medium text-[#190a2d]">
+                  Pazar & AB SKDM (CBAM) Maruziyeti
+                </label>
+                <select
+                  value={draft.exportMarket}
+                  onChange={(e) =>
+                    setDraft((p) => ({
+                      ...p,
+                      exportMarket: e.target.value as ExportMarketExposure,
+                    }))
+                  }
+                  className="mt-1 w-full rounded-xl border border-[#261242]/15 bg-white px-3 py-2 text-xs text-[#190a2d] outline-none focus:border-[#18b495]"
+                >
+                  {(Object.keys(EXPORT_MARKET_LABELS) as ExportMarketExposure[]).map((k) => (
+                    <option key={k} value={k}>
+                      {EXPORT_MARKET_LABELS[k]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-[#190a2d]">
+                  Enerji & Karbon Yoğunluğu
+                </label>
+                <select
+                  value={draft.carbonIntensity}
+                  onChange={(e) =>
+                    setDraft((p) => ({
+                      ...p,
+                      carbonIntensity: e.target.value as DependencyLevel,
+                    }))
+                  }
+                  className="mt-1 w-full rounded-xl border border-[#261242]/15 bg-white px-3 py-2 text-xs text-[#190a2d] outline-none focus:border-[#18b495]"
+                >
+                  {(Object.keys(CARBON_INTENSITY_LABELS) as DependencyLevel[]).map((k) => (
+                    <option key={k} value={k}>
+                      {CARBON_INTENSITY_LABELS[k]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-[#190a2d]">
+                  Mevcut Yenilenebilir Elektrik / GES Payı (%)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={draft.renewableSharePct}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    setDraft((p) => ({
+                      ...p,
+                      renewableSharePct: Number.isFinite(val)
+                        ? Math.max(0, Math.min(100, Math.round(val)))
+                        : 0,
+                    }));
+                  }}
+                  placeholder="0"
+                  className="mt-1 w-full rounded-xl border border-[#261242]/15 bg-white px-3 py-2 text-xs text-[#190a2d] outline-none focus:border-[#18b495]"
+                />
+                <span className="mt-0.5 block text-[9.5px] text-[#5c6b8a]">
+                  Öz tüketim GES veya YEK-G Kapsam 2 indirimi
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-[#190a2d]">
+                  Yıllık Kapsam 1+2 Emisyonu (tCO₂e / yıl)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={draft.annualEmissionsTonCo2 ?? ''}
+                  onChange={(e) =>
+                    setDraft((p) => ({
+                      ...p,
+                      annualEmissionsTonCo2: parseOptionalNumber(e.target.value),
+                    }))
+                  }
+                  placeholder="Opsiyonel (ISO 14064-1)"
+                  className="mt-1 w-full rounded-xl border border-[#261242]/15 bg-white px-3 py-2 text-xs text-[#190a2d] placeholder-[#5c6b8a]/60 outline-none focus:border-[#18b495]"
+                />
+                <span className="mt-0.5 block text-[9.5px] text-[#5c6b8a]">
+                  Boşsa finansal enerji bazından tahmin edilir
+                </span>
+              </div>
+            </div>
+          </div>
+
           {/* Financial Exposure (Optional TSRS S2) */}
           <div className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/50 p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
-                3. Finansal Maruziyet Bilgileri (Opsiyonel — EAL / PML Hesabı)
+                4. Finansal Maruziyet Bilgileri (Opsiyonel — EAL / PML Hesabı)
               </span>
               <select
                 value={draft.currency}
