@@ -1,7 +1,7 @@
 import { FormEvent, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Check, LogOut } from 'lucide-react';
 import { CATEGORY_LABELS, RISK_LAYERS } from '../data/layers';
-import { HeroVideoBackground } from './HeroVideoBackground';
+import { HeroClip, HeroVideoBackground } from './HeroVideoBackground';
 import {
   loginWithWorkcase,
   requestWorkcaseSignup,
@@ -72,11 +72,11 @@ const CATEGORIES: RiskLayerConfig['category'][] = [
   'terrain',
 ];
 
-// Arka plan klipleri public/video/ altında; dosya yoksa sayfa düz lacivert kalır
-const HERO_CLIPS = [
-  { webm: '/video/hero-yangin.webm', mp4: '/video/hero-yangin.mp4', poster: '/video/hero-yangin.jpg' },
-  { webm: '/video/hero-sel.webm', mp4: '/video/hero-sel.mp4', poster: '/video/hero-sel.jpg' },
-];
+// Arka plan klipleri public/video/ altına eklenince buraya yazılır. Liste boşken
+// video yüklenmez ve üst bölüm düz lacivert kalır. Örnek:
+//   { webm: '/video/hero-yangin.webm', mp4: '/video/hero-yangin.mp4', poster: '/video/hero-yangin.jpg' },
+//   { webm: '/video/hero-sel.webm', mp4: '/video/hero-sel.mp4', poster: '/video/hero-sel.jpg' },
+const HERO_CLIPS: HeroClip[] = [];
 
 const inputClass =
   'mt-1.5 w-full rounded-lg border border-white/12 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder-white/30 outline-none transition focus:border-rg-sky/70 focus:bg-white/[0.06] focus:ring-2 focus:ring-rg-sky/20';
