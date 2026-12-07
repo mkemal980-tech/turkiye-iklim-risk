@@ -269,3 +269,7 @@ html.map-mode #root {
   outline: 2px solid #c0d1f6;
   outline-offset: 3px;
 }
+
+.rg-hero-video {
+  filter: grayscale(1) contrast(1.15) brightness(0.9);
+}

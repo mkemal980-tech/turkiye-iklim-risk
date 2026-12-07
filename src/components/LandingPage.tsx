@@ -1,6 +1,7 @@
 import { FormEvent, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Check, LogOut } from 'lucide-react';
 import { CATEGORY_LABELS, RISK_LAYERS } from '../data/layers';
+import { HeroVideoBackground } from './HeroVideoBackground';
 import {
   loginWithWorkcase,
   requestWorkcaseSignup,
@@ -69,6 +70,12 @@ const CATEGORIES: RiskLayerConfig['category'][] = [
   'climate',
   'fire',
   'terrain',
+];
+
+// Arka plan klipleri public/video/ altında; dosya yoksa sayfa düz lacivert kalır
+const HERO_CLIPS = [
+  { webm: '/video/hero-yangin.webm', mp4: '/video/hero-yangin.mp4', poster: '/video/hero-yangin.jpg' },
+  { webm: '/video/hero-sel.webm', mp4: '/video/hero-sel.mp4', poster: '/video/hero-sel.jpg' },
 ];
 
 const inputClass =
@@ -160,7 +167,8 @@ export function LandingPage({
     <div className="rg-landing min-h-screen bg-rg-paper text-rg-navy">
       {/* ── Üst bölüm: koyu lacivert ─────────────────────────────── */}
       <div className="relative overflow-hidden bg-rg-navy text-white">
-        {/* İnce koordinat ızgarası: haritacılık hissi, dekoratif gradyan yerine */}
+        <HeroVideoBackground clips={HERO_CLIPS} />
+        {/* İnce koordinat ızgarası: haritacılık hissi */}
         <div className="rg-grid pointer-events-none absolute inset-0" aria-hidden="true" />
 
         <header className="relative z-10 border-b border-white/8">
