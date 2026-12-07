@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import maplibregl, { Map, Marker, Popup } from 'maplibre-gl';
+import {
+  renderWeatherFieldDataUrl,
+  sampleBilinearScalar,
+  WEATHER_IMAGE_BOUNDS,
+  WeatherGridData,
+} from '../lib/liveWeatherGrid';
 import { ensurePmtilesProtocol } from '../lib/pmtilesProtocol';
 import {
   CogReadResult,
@@ -15,6 +21,8 @@ interface MapViewProps {
   showFaults: boolean;
   activeLayer: RiskLayerConfig | null;
   layerOpacity: number;
+  weatherGrid?: WeatherGridData | null;
+  weatherStepIndex?: number;
   selectedLocation: SelectedLocation | null;
   flyToTarget: { lon: number; lat: number; zoom?: number; seq: number } | null;
   onSelectCoordinates: (lat: number, lon: number) => void;
@@ -175,12 +183,15 @@ export function MapView({
   showFaults,
   activeLayer,
   layerOpacity,
+  weatherGrid = null,
+  weatherStepIndex = 0,
   selectedLocation,
   flyToTarget,
   onSelectCoordinates,
   onInspectOverlayFeature,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const windCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const mapRef = useRef<Map | null>(null);
   const markerRef = useRef<Marker | null>(null);
   const loadedRef = useRef(false);
@@ -197,6 +208,7 @@ export function MapView({
   const liveFeedsRef = useRef(liveFeeds);
   liveFeedsRef.current = liveFeeds;
   const provincesCacheRef = useRef<LiveGeoJsonCollection<GeoJSON.Feature> | null>(null);
+  const activeWeatherKindRef = useRef<string | null>(null);
 
   // Initialize MapLibre instance
   useEffect(() => {
@@ -474,7 +486,7 @@ export function MapView({
         } else {
           onInspectOverlayRef.current?.(null);
         }
-      } else {
+      } else if (!currentLayer?.weatherField) {
         onInspectOverlayRef.current?.(null);
       }
     });
@@ -531,11 +543,23 @@ export function MapView({
     );
   }, [showFaults, activeLayer?.id, styleReadyCount]);
 
-  // Manage active overlay raster/image/geojson/DEM/PMTiles layer
+  // Manage active overlay raster/image/geojson/DEM/PMTiles layer (non-weatherField layers)
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !loadedRef.current) return;
 
+    // Weather field layers are managed smoothly by the dedicated weather effect below
+    if (activeLayer?.weatherField) {
+      if (activeWeatherKindRef.current !== activeLayer.weatherField) {
+        for (const layerId of OVERLAY_LAYER_IDS) {
+          if (map.getLayer(layerId)) map.removeLayer(layerId);
+        }
+        if (map.getSource(OVERLAY_SOURCE_ID)) map.removeSource(OVERLAY_SOURCE_ID);
+      }
+      return;
+    }
+
+    activeWeatherKindRef.current = null;
     let cancelled = false;
 
     for (const layerId of OVERLAY_LAYER_IDS) {
@@ -920,6 +944,281 @@ export function MapView({
     };
   }, [activeLayer, liveFeeds.mgmWarnings, styleReadyCount]);
 
+  // Manage live Criora-style weather raster field (Precipitation, Temperature, Wind Speed)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !loadedRef.current) return;
+    const kind = activeLayer?.weatherField;
+    if (!kind || !weatherGrid) return;
+
+    const dataUrl = renderWeatherFieldDataUrl(weatherGrid, kind, weatherStepIndex);
+    if (!dataUrl) return;
+
+    const existingSource = map.getSource(OVERLAY_SOURCE_ID) as maplibregl.ImageSource | undefined;
+    if (existingSource && activeWeatherKindRef.current === kind && typeof existingSource.updateImage === 'function') {
+      existingSource.updateImage({
+        url: dataUrl,
+        coordinates: WEATHER_IMAGE_BOUNDS,
+      });
+      return;
+    }
+
+    for (const layerId of OVERLAY_LAYER_IDS) {
+      if (map.getLayer(layerId)) map.removeLayer(layerId);
+    }
+    if (map.getSource(OVERLAY_SOURCE_ID)) map.removeSource(OVERLAY_SOURCE_ID);
+
+    // Place weather wash underneath Positron place labels & earthquake circles so labels remain razor sharp
+    const styleLayers = map.getStyle()?.layers ?? [];
+    const firstSymbol = styleLayers.find(
+      (l) => l.type === 'symbol' && l.id !== 'active-risk-overlay-labels'
+    );
+    const beforeId =
+      firstSymbol && map.getLayer(firstSymbol.id)
+        ? firstSymbol.id
+        : map.getLayer('live-earthquakes-circle')
+          ? 'live-earthquakes-circle'
+          : undefined;
+
+    map.addSource(OVERLAY_SOURCE_ID, {
+      type: 'image',
+      url: dataUrl,
+      coordinates: WEATHER_IMAGE_BOUNDS,
+    });
+    map.addLayer(
+      {
+        id: 'active-risk-overlay',
+        type: 'raster',
+        source: OVERLAY_SOURCE_ID,
+        paint: {
+          'raster-opacity': layerOpacityRef.current,
+          'raster-fade-duration': 0,
+        },
+      },
+      beforeId
+    );
+    activeWeatherKindRef.current = kind;
+  }, [activeLayer?.weatherField, weatherGrid, weatherStepIndex, styleReadyCount]);
+
+  // 60 FPS Animated Wind Streamline Particles Canvas (active when weatherField === 'wind')
+  useEffect(() => {
+    const map = mapRef.current;
+    const canvas = windCanvasRef.current;
+    if (!map || !canvas) return;
+
+    const isWindActive = activeLayer?.weatherField === 'wind' && Boolean(weatherGrid);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    if (!isWindActive || !weatherGrid) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+
+    let animId = 0;
+    let isInteracting = false;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    let cssW = 1;
+    let cssH = 1;
+
+    const syncCanvasSize = () => {
+      const rect = canvas.parentElement?.getBoundingClientRect();
+      cssW = Math.max(1, Math.round(rect?.width || window.innerWidth));
+      cssH = Math.max(1, Math.round(rect?.height || window.innerHeight));
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    };
+    syncCanvasSize();
+
+    const particleCount = cssW < 768 ? 850 : 1650;
+    interface WindParticle {
+      x: number;
+      y: number;
+      age: number;
+      maxAge: number;
+    }
+
+    const particles: WindParticle[] = Array.from({ length: particleCount }, () => ({
+      x: Math.random() * cssW,
+      y: Math.random() * cssH,
+      age: Math.floor(Math.random() * 75),
+      maxAge: 48 + Math.floor(Math.random() * 52),
+    }));
+
+    const respawn = (p: WindParticle) => {
+      p.x = Math.random() * cssW;
+      p.y = Math.random() * cssH;
+      p.age = 0;
+      p.maxAge = 48 + Math.floor(Math.random() * 52);
+    };
+
+    const latToMerc = (lat: number) => {
+      const clamped = Math.max(-85, Math.min(85, lat));
+      return Math.log(Math.tan(Math.PI / 4 + (clamped * Math.PI) / 360));
+    };
+    const mercToLat = (m: number) => ((2 * Math.atan(Math.exp(m)) - Math.PI / 2) * 180) / Math.PI;
+
+    const stepIdx = Math.max(0, Math.min(weatherGrid.times.length - 1, weatherStepIndex));
+    const uField = weatherGrid.windU[stepIdx];
+    const vField = weatherGrid.windV[stepIdx];
+
+    const clearTrails = () => {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+    };
+
+    const onMoveStart = () => {
+      isInteracting = true;
+      clearTrails();
+    };
+    const onMoveEnd = () => {
+      isInteracting = false;
+      syncCanvasSize();
+    };
+    const onResize = () => {
+      syncCanvasSize();
+      clearTrails();
+    };
+
+    map.on('movestart', onMoveStart);
+    map.on('moveend', onMoveEnd);
+    map.on('resize', onResize);
+
+    // Pre-allocated path buckets for batched 3-stroke rendering (<1.2ms/frame)
+    const bucket0: number[] = [];
+    const bucket1: number[] = [];
+    const bucket2: number[] = [];
+
+    const renderFrame = () => {
+      animId = window.requestAnimationFrame(renderFrame);
+      if (isInteracting) return;
+
+      // Decay existing streamline alpha while preserving 100% transparent background
+      ctx.globalCompositeOperation = 'destination-in';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.92)';
+      ctx.fillRect(0, 0, cssW, cssH);
+      ctx.globalCompositeOperation = 'source-over';
+
+      const bounds = map.getBounds();
+      const west = bounds.getWest();
+      const east = bounds.getEast();
+      const lonSpan = east - west;
+      const mercN = latToMerc(bounds.getNorth());
+      const mercS = latToMerc(bounds.getSouth());
+      const mercSpan = mercN - mercS;
+      if (lonSpan <= 0 || mercSpan <= 0) return;
+
+      const zoom = map.getZoom();
+      const velScale = 0.058 * Math.pow(1.16, zoom - 5.7);
+
+      bucket0.length = 0;
+      bucket1.length = 0;
+      bucket2.length = 0;
+
+      for (let i = 0; i < particles.length; i += 1) {
+        const p = particles[i];
+        if (p.age >= p.maxAge) {
+          respawn(p);
+        }
+
+        const lon = west + (p.x / cssW) * lonSpan;
+        const mercY = mercN - (p.y / cssH) * mercSpan;
+        const lat = mercToLat(mercY);
+
+        if (
+          lon < weatherGrid.lonMin ||
+          lon > weatherGrid.lonMax ||
+          lat < weatherGrid.latMin ||
+          lat > weatherGrid.latMax
+        ) {
+          respawn(p);
+          continue;
+        }
+
+        const u = sampleBilinearScalar(uField, weatherGrid, lon, lat);
+        const v = sampleBilinearScalar(vField, weatherGrid, lon, lat);
+        const speed = Math.hypot(u, v);
+
+        if (speed < 0.6) {
+          p.age += 2;
+          continue;
+        }
+
+        const nx = p.x + u * velScale;
+        const ny = p.y - v * velScale;
+
+        if (speed >= 36) {
+          bucket2.push(p.x, p.y, nx, ny);
+        } else if (speed >= 16) {
+          bucket1.push(p.x, p.y, nx, ny);
+        } else {
+          bucket0.push(p.x, p.y, nx, ny);
+        }
+
+        p.x = nx;
+        p.y = ny;
+        p.age += 1;
+
+        if (nx < 0 || nx > cssW || ny < 0 || ny > cssH) {
+          respawn(p);
+        }
+      }
+
+      const opacityMult = Math.max(0.35, Math.min(1, layerOpacityRef.current + 0.15));
+      ctx.lineCap = 'round';
+
+      if (bucket0.length > 0) {
+        ctx.beginPath();
+        for (let i = 0; i < bucket0.length; i += 4) {
+          ctx.moveTo(bucket0[i], bucket0[i + 1]);
+          ctx.lineTo(bucket0[i + 2], bucket0[i + 3]);
+        }
+        ctx.lineWidth = 1.25;
+        ctx.strokeStyle = `rgba(25, 10, 45, ${(0.42 * opacityMult).toFixed(2)})`;
+        ctx.stroke();
+      }
+
+      if (bucket1.length > 0) {
+        ctx.beginPath();
+        for (let i = 0; i < bucket1.length; i += 4) {
+          ctx.moveTo(bucket1[i], bucket1[i + 1]);
+          ctx.lineTo(bucket1[i + 2], bucket1[i + 3]);
+        }
+        ctx.lineWidth = 1.65;
+        ctx.strokeStyle = `rgba(12, 74, 110, ${(0.72 * opacityMult).toFixed(2)})`;
+        ctx.stroke();
+      }
+
+      if (bucket2.length > 0) {
+        ctx.beginPath();
+        for (let i = 0; i < bucket2.length; i += 4) {
+          ctx.moveTo(bucket2[i], bucket2[i + 1]);
+          ctx.lineTo(bucket2[i + 2], bucket2[i + 3]);
+        }
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = `rgba(126, 20, 118, ${(0.9 * opacityMult).toFixed(2)})`;
+        ctx.stroke();
+      }
+    };
+
+    animId = window.requestAnimationFrame(renderFrame);
+
+    return () => {
+      window.cancelAnimationFrame(animId);
+      map.off('movestart', onMoveStart);
+      map.off('moveend', onMoveEnd);
+      map.off('resize', onResize);
+      clearTrails();
+    };
+  }, [activeLayer?.weatherField, weatherGrid, weatherStepIndex]);
   // Update active overlay opacity
   useEffect(() => {
     const map = mapRef.current;
@@ -1000,6 +1299,7 @@ export function MapView({
   return (
     <div className="relative h-full w-full bg-[#eceae6]">
       <div ref={containerRef} className="h-full w-full" />
+      <canvas ref={windCanvasRef} className="pointer-events-none absolute inset-0 z-[4]" />
     </div>
   );
 }

@@ -9,6 +9,11 @@ import { findNearestProvince } from '../data/turkeyProvinces';
 import { readCogPixelAt } from '../lib/cogReader';
 import { loadCompanyProfile, saveCompanyProfile } from '../lib/companyRiskAssessment';
 import { refreshEarthquakesLiveFromBrowser } from '../lib/liveEvents';
+import {
+  fetchLiveWeatherGrid,
+  sampleWeatherAt,
+  WeatherGridData,
+} from '../lib/liveWeatherGrid';
 import { computeLongTermRiskProfile } from '../lib/longTermRisk';
 import { fetchOpenMeteoPlaceReport } from '../lib/openMeteo';
 import { WorkcaseUser } from '../lib/workcaseAuth';
@@ -50,6 +55,10 @@ export default function MapWorkspace({
 
   const [activeLayer, setActiveLayer] = useState<RiskLayerConfig | null>(null);
   const [layerOpacity, setLayerOpacity] = useState(0.75);
+  const [weatherGrid, setWeatherGrid] = useState<WeatherGridData | null>(null);
+  const [weatherLoading, setWeatherLoading] = useState(false);
+  const [weatherStepIndex, setWeatherStepIndex] = useState(0);
+  const [weatherPlaying, setWeatherPlaying] = useState(false);
 
   const [selectedLocation, setSelectedLocation] = useState<SelectedLocation | null>(null);
   const [flyToTarget, setFlyToTarget] = useState<{
@@ -74,6 +83,61 @@ export default function MapWorkspace({
   const longTermSeqRef = useRef(0);
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  // Quietly prefetch regional weather grid shortly after map mount so switching to Wind/Precip/Temp is instant
+  useEffect(() => {
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      setWeatherLoading(true);
+      fetchLiveWeatherGrid()
+        .then((grid) => {
+          if (cancelled) return;
+          setWeatherGrid(grid);
+          setWeatherStepIndex(grid.nowIndex);
+          setWeatherLoading(false);
+        })
+        .catch(() => {
+          if (!cancelled) setWeatherLoading(false);
+        });
+    }, 600);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  // Ensure grid loads immediately if user clicks a weatherField layer before prefetch finishes
+  useEffect(() => {
+    if (!activeLayer?.weatherField) {
+      setWeatherPlaying(false);
+      return;
+    }
+    if (weatherGrid || weatherLoading) return;
+    let cancelled = false;
+    setWeatherLoading(true);
+    fetchLiveWeatherGrid()
+      .then((grid) => {
+        if (cancelled) return;
+        setWeatherGrid(grid);
+        setWeatherStepIndex(grid.nowIndex);
+        setWeatherLoading(false);
+      })
+      .catch(() => {
+        if (!cancelled) setWeatherLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeLayer?.weatherField, weatherGrid, weatherLoading]);
+
+  // Advance timeline step when Play is active on a live weather layer
+  useEffect(() => {
+    if (!weatherPlaying || !activeLayer?.weatherField || !weatherGrid) return;
+    const id = window.setInterval(() => {
+      setWeatherStepIndex((prev) => (prev + 1) % weatherGrid.times.length);
+    }, 420);
+    return () => window.clearInterval(id);
+  }, [weatherPlaying, activeLayer?.weatherField, weatherGrid]);
 
   const handleRefreshLive = useCallback(async () => {
     setRefreshingLive(true);
@@ -150,8 +214,66 @@ export default function MapWorkspace({
   );
 
   useEffect(() => {
-    setVectorInspectResult(null);
-  }, [activeLayer?.id]);
+    if (!activeLayer?.weatherField) {
+      setVectorInspectResult(null);
+    }
+  }, [activeLayer?.id, activeLayer?.weatherField]);
+
+  // Live readout of Wind / Precipitation / Temperature at selectedLocation when weather layer or time step changes
+  useEffect(() => {
+    if (!selectedLocation || !activeLayer?.weatherField || !weatherGrid) return;
+    const pt = sampleWeatherAt(
+      weatherGrid,
+      weatherStepIndex,
+      selectedLocation.lon,
+      selectedLocation.lat
+    );
+    const iso = weatherGrid.times[weatherStepIndex];
+    const timeLabel = iso
+      ? new Date(iso).toLocaleString('tr-TR', {
+          weekday: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      : '';
+
+    if (activeLayer.weatherField === 'wind') {
+      setVectorInspectResult({
+        layerId: activeLayer.id,
+        layerName: activeLayer.name,
+        value: pt.windSpeedKmh,
+        unit: 'km/sa',
+        status: 'ok',
+        detail: `Yön: ${pt.windCompassTr} (${pt.windFromDeg}°) • ${timeLabel}`,
+      });
+    } else if (activeLayer.weatherField === 'precipitation') {
+      setVectorInspectResult({
+        layerId: activeLayer.id,
+        layerName: activeLayer.name,
+        value: pt.precipMmPerHour,
+        unit: 'mm/sa',
+        status: 'ok',
+        detail: `${
+          pt.precipMmPerHour >= 2.5
+            ? 'Kuvvetli Yağış'
+            : pt.precipMmPerHour >= 0.4
+              ? 'Yağışlı'
+              : pt.precipMmPerHour >= 0.05
+                ? 'Hafif Çisenti'
+                : 'Yağış Yok'
+        } • ${timeLabel}`,
+      });
+    } else {
+      setVectorInspectResult({
+        layerId: activeLayer.id,
+        layerName: activeLayer.name,
+        value: pt.tempC,
+        unit: '°C',
+        status: 'ok',
+        detail: `2m Yüzey Hava Sıcaklığı • ${timeLabel}`,
+      });
+    }
+  }, [selectedLocation, activeLayer, weatherGrid, weatherStepIndex]);
 
   useEffect(() => {
     if (!selectedLocation || !activeLayer?.cogUrl) {
@@ -169,6 +291,8 @@ export default function MapWorkspace({
         showFaults={showFaults}
         activeLayer={activeLayer}
         layerOpacity={layerOpacity}
+        weatherGrid={weatherGrid}
+        weatherStepIndex={weatherStepIndex}
         selectedLocation={selectedLocation}
         flyToTarget={flyToTarget}
         onSelectCoordinates={(lat, lon) => inspectLocation(lat, lon)}
@@ -187,6 +311,18 @@ export default function MapWorkspace({
         onSelectLayer={setActiveLayer}
         layerOpacity={layerOpacity}
         onChangeOpacity={setLayerOpacity}
+        weatherGrid={weatherGrid}
+        weatherLoading={weatherLoading}
+        weatherStepIndex={weatherStepIndex}
+        weatherPlaying={weatherPlaying}
+        onChangeWeatherStep={(idx) => {
+          setWeatherPlaying(false);
+          setWeatherStepIndex(idx);
+        }}
+        onToggleWeatherPlay={() => setWeatherPlaying((p) => !p)}
+        selectedCoordinates={
+          selectedLocation ? { lat: selectedLocation.lat, lon: selectedLocation.lon } : null
+        }
         onPickProvince={(p) => inspectLocation(p.lat, p.lon, `${p.name} (${p.region})`, p, 8.8)}
         onPickCoordinate={(lat, lon, label) => inspectLocation(lat, lon, label, undefined, 9.2)}
         onOpenSources={() => setSourcesOpen(true)}

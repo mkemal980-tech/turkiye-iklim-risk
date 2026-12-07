@@ -5,20 +5,30 @@ import {
   Building2,
   Check,
   ChevronDown,
+  CloudRain,
   GitBranch,
   Globe2,
   Layers,
+  Loader2,
   LogOut,
   MapPin,
+  Pause,
+  Play,
   Radio,
   RefreshCw,
   Search,
+  Thermometer,
   Wind,
   X,
 } from 'lucide-react';
 import { CATEGORY_LABELS, RISK_LAYERS } from '../data/layers';
 import { searchProvinces, TURKEY_PROVINCES } from '../data/turkeyProvinces';
 import { SECTOR_PROFILES } from '../lib/companyRiskAssessment';
+import {
+  sampleTimeSeriesAt,
+  sampleWeatherAt,
+  WeatherGridData,
+} from '../lib/liveWeatherGrid';
 import { WorkcaseUser } from '../lib/workcaseAuth';
 import {
   CompanyProfile,
@@ -40,6 +50,13 @@ interface SidebarProps {
   onSelectLayer: (layer: RiskLayerConfig | null) => void;
   layerOpacity: number;
   onChangeOpacity: (value: number) => void;
+  weatherGrid?: WeatherGridData | null;
+  weatherLoading?: boolean;
+  weatherStepIndex?: number;
+  weatherPlaying?: boolean;
+  onChangeWeatherStep?: (stepIndex: number) => void;
+  onToggleWeatherPlay?: () => void;
+  selectedCoordinates?: { lat: number; lon: number } | null;
   onPickProvince: (province: ProvinceRecord) => void;
   onPickCoordinate: (lat: number, lon: number, label?: string) => void;
   onOpenSources: () => void;
@@ -62,13 +79,19 @@ const CATEGORIES: RiskLayerConfig['category'][] = [
   'terrain',
 ];
 
-const QUICK_LAYER_IDS = [
+const QUICK_RISK_IDS = [
   { id: null, label: 'Temiz' },
-  { id: 'eshm20_pga', label: 'Deprem ESHM20' },
+  { id: 'eshm20_pga', label: 'Deprem' },
   { id: 'mgm_meteouyari', label: 'MGM Uyarı' },
   { id: 'wri_water_stress', label: 'Su Stresi' },
   { id: 'wri_flood_100y', label: 'Taşkın 100y' },
   { id: 'cmip6_warming_2050', label: '2050 Isınma' },
+] as const;
+
+const QUICK_WEATHER_IDS = [
+  { id: 'live_precipitation', label: 'Yağış', icon: 'rain' },
+  { id: 'live_temperature', label: 'Sıcaklık', icon: 'temp' },
+  { id: 'live_wind', label: 'Rüzgâr', icon: 'wind' },
 ] as const;
 
 export function Sidebar({
@@ -83,6 +106,13 @@ export function Sidebar({
   onSelectLayer,
   layerOpacity,
   onChangeOpacity,
+  weatherGrid = null,
+  weatherLoading = false,
+  weatherStepIndex = 0,
+  weatherPlaying = false,
+  onChangeWeatherStep,
+  onToggleWeatherPlay,
+  selectedCoordinates = null,
   onPickProvince,
   onPickCoordinate,
   onOpenSources,
@@ -794,89 +824,337 @@ export function Sidebar({
         )}
       </div>
 
-      {/* 4. Bottom-Center Floating Quick-Layer & 7-Day Dock (Criora signature) */}
+      {/* 4. Bottom-Center Floating Quick-Layer & Criora Live Weather Timeline Dock */}
       {!(drawerMode && hasSelectedLocation) && (
         <div
-          className={`fixed bottom-4 z-20 hidden max-w-[calc(100vw-430px)] md:block ${
+          className={`fixed bottom-4 z-20 max-w-[calc(100vw-24px)] md:max-w-[calc(100vw-430px)] ${
             hasSelectedLocation
-              ? 'left-[calc(50%+192px)] -translate-x-1/2'
+              ? 'hidden left-[calc(50%+200px)] -translate-x-1/2 md:block'
               : 'left-1/2 -translate-x-1/2'
           }`}
         >
-        <div className="map-panel px-3 py-2.5">
-          {/* Quick Layer Segmented Control */}
-          <div className="segments flex items-center gap-0.5 text-[11.5px]">
-            {QUICK_LAYER_IDS.map((item) => {
-              const isSelected =
-                item.id === null ? activeLayer === null : activeLayer?.id === item.id;
-              return (
-                <button
-                  key={item.label}
-                  type="button"
-                  onClick={() => {
-                    if (item.id === null) {
-                      onSelectLayer(null);
-                    } else {
-                      const target = RISK_LAYERS.find((l) => l.id === item.id) ?? null;
-                      onSelectLayer(activeLayer?.id === item.id ? null : target);
-                    }
-                  }}
-                  className={`whitespace-nowrap px-2.5 py-1.5 font-medium transition ${
-                    isSelected ? 'segment-active font-semibold' : 'text-[#5c6b8a] hover:text-[#190a2d]'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
+          <div className="map-panel px-3 py-2.5">
+            {/* Quick Risk + Live Weather Segmented Control (Criora signature) */}
+            <div className="segments flex items-center gap-0.5 overflow-x-auto text-[11px]">
+              {QUICK_RISK_IDS.map((item) => {
+                const isSelected =
+                  item.id === null ? activeLayer === null : activeLayer?.id === item.id;
+                return (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={() => {
+                      if (item.id === null) {
+                        onSelectLayer(null);
+                      } else {
+                        const target = RISK_LAYERS.find((l) => l.id === item.id) ?? null;
+                        onSelectLayer(activeLayer?.id === item.id ? null : target);
+                      }
+                    }}
+                    className={`whitespace-nowrap px-2.5 py-1.5 font-medium transition ${
+                      isSelected
+                        ? 'segment-active font-semibold'
+                        : 'text-[#5c6b8a] hover:text-[#190a2d]'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
 
-          {/* 7-Day Mini Forecast / Location Strip (hidden when corporate profile is active) */}
-          {!companyProfile?.isCustomized && placeReport?.daily?.length ? (
-            <div className="mt-2 px-1">
-              <div className="mb-1 flex items-center justify-between text-[11px]">
-                <span className="truncate font-semibold text-[#190a2d]">
-                  {selectedLabel || 'Seçili Konum'}{' '}
-                  <span className="font-normal text-[#5c6b8a]">• 7 Günlük Özet</span>
-                </span>
-                <div className="flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  <span className="h-2 w-2 rounded-full bg-amber-500" />
-                  <span className="h-2 w-2 rounded-full bg-orange-500" />
-                  <span className="h-2 w-2 rounded-full bg-red-500" />
-                </div>
-              </div>
-              <div className="grid grid-cols-7 gap-1">
-                {placeReport.daily.slice(0, 7).map((d) => {
-                  const isRainy = d.precipSum >= 10;
-                  const isHotOrStorm = d.tempMax >= 34 || d.windGustMax >= 55;
-                  const barColor = isRainy
-                    ? 'bg-[#3b6fe0]'
-                    : isHotOrStorm
-                      ? 'bg-amber-500'
-                      : 'bg-[#18b495]';
+              <span className="mx-1 h-4 w-px shrink-0 bg-[#261242]/12" aria-hidden="true" />
+
+              {QUICK_WEATHER_IDS.map((item) => {
+                const isSelected = activeLayer?.id === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      const target = RISK_LAYERS.find((l) => l.id === item.id) ?? null;
+                      onSelectLayer(isSelected ? null : target);
+                    }}
+                    className={`inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1.5 font-medium transition ${
+                      isSelected
+                        ? 'segment-active font-semibold text-[#190a2d]'
+                        : 'text-[#5c6b8a] hover:text-[#190a2d]'
+                    }`}
+                  >
+                    {item.icon === 'rain' && (
+                      <CloudRain
+                        className={`h-3 w-3 ${isSelected ? 'text-[#4a78e4]' : 'text-[#5c6b8a]'}`}
+                      />
+                    )}
+                    {item.icon === 'temp' && (
+                      <Thermometer
+                        className={`h-3 w-3 ${isSelected ? 'text-orange-500' : 'text-[#5c6b8a]'}`}
+                      />
+                    )}
+                    {item.icon === 'wind' && (
+                      <Wind
+                        className={`h-3 w-3 ${isSelected ? 'text-[#12826b]' : 'text-[#5c6b8a]'}`}
+                      />
+                    )}
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Bottom Content: Criora Interactive Play/Timeline when Weather Field Active */}
+            {activeLayer?.weatherField ? (
+              weatherGrid ? (
+                (() => {
+                  const kind = activeLayer.weatherField;
+                  const focusLat = selectedCoordinates?.lat ?? 41.0082;
+                  const focusLon = selectedCoordinates?.lon ?? 28.9784;
+                  const focusName = selectedLabel
+                    ? selectedLabel.split(' (')[0]
+                    : 'İstanbul';
+
+                  const safeIdx = Math.max(
+                    0,
+                    Math.min(weatherGrid.times.length - 1, weatherStepIndex)
+                  );
+                  const pt = sampleWeatherAt(weatherGrid, safeIdx, focusLon, focusLat);
+                  const series = sampleTimeSeriesAt(weatherGrid, kind, focusLon, focusLat);
+                  const isoTime = weatherGrid.times[safeIdx];
+                  const dt = isoTime ? new Date(isoTime) : new Date();
+                  const isNowStep = safeIdx === weatherGrid.nowIndex;
+                  const timeStr = dt.toLocaleString('tr-TR', {
+                    weekday: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  });
+
+                  const valueStr =
+                    kind === 'wind'
+                      ? `${pt.windSpeedKmh.toFixed(0)} km/sa ${pt.windCompassTr}`
+                      : kind === 'precipitation'
+                        ? `${pt.precipMmPerHour.toFixed(1)} mm/sa`
+                        : `${pt.tempC.toFixed(1)} °C`;
+
+                  const scaleGradient =
+                    kind === 'precipitation'
+                      ? 'linear-gradient(90deg, #7aa6f5 0%, #4a78e4 30%, #6247d4 58%, #c43e76 82%, #f5b335 100%)'
+                      : kind === 'temperature'
+                        ? 'linear-gradient(90deg, #312e81 0%, #06b6d4 28%, #10b981 48%, #eab308 68%, #f97316 84%, #dc2626 100%)'
+                        : 'linear-gradient(90deg, #7dd3fc 0%, #18b495 32%, #0e84c6 58%, #6d3ed6 80%, #db2777 100%)';
+
+                  const scaleRangeText =
+                    kind === 'precipitation'
+                      ? '0.1–20+ mm/sa'
+                      : kind === 'temperature'
+                        ? '-8..+34 °C'
+                        : '0–75+ km/sa';
+
+                  // Compute bar heights (0..1)
+                  let minV = 0;
+                  let maxV = 1;
+                  if (kind === 'temperature') {
+                    minV = Math.min(...series) - 3;
+                    maxV = Math.max(minV + 8, Math.max(...series) + 2);
+                  } else if (kind === 'precipitation') {
+                    minV = 0;
+                    maxV = Math.max(2.5, ...series);
+                  } else {
+                    minV = 0;
+                    maxV = Math.max(40, ...series);
+                  }
+
+                  // Day boundary ticks
+                  const dayLabels: Array<{ idx: number; label: string }> = [];
+                  let prevDayKey = '';
+                  weatherGrid.times.forEach((tStr, i) => {
+                    const dayKey = tStr.slice(0, 10);
+                    if (dayKey !== prevDayKey) {
+                      prevDayKey = dayKey;
+                      dayLabels.push({
+                        idx: i,
+                        label: new Date(tStr).toLocaleDateString('tr-TR', { weekday: 'short' }),
+                      });
+                    }
+                  });
+
+                  const scrubFromClientX = (clientX: number, el: HTMLDivElement) => {
+                    const rect = el.getBoundingClientRect();
+                    if (rect.width <= 0) return;
+                    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+                    const nextIdx = Math.round(ratio * (weatherGrid.times.length - 1));
+                    onChangeWeatherStep?.(nextIdx);
+                  };
+
+                  const cursorPct =
+                    weatherGrid.times.length > 1
+                      ? (safeIdx / (weatherGrid.times.length - 1)) * 100
+                      : 0;
+
                   return (
-                    <div key={d.date} className="text-center text-[10px]">
-                      <div className={`h-1.5 w-full rounded-full ${barColor}`} />
-                      <div className="mt-1 font-semibold text-[#190a2d]">
-                        {new Date(d.date).toLocaleDateString('tr-TR', { weekday: 'short' })}
+                    <div className="mt-2 px-1">
+                      {/* Header line: Location • Time • Value + Gradient Legend */}
+                      <div className="mb-1.5 flex items-center justify-between gap-3 text-[11px]">
+                        <div className="truncate text-[#5c6b8a]">
+                          <strong className="font-semibold text-[#190a2d]">{focusName}</strong>
+                          <span className="mx-1.5">{timeStr}</span>•{' '}
+                          <span className="tabular-nums font-semibold text-[#190a2d]">
+                            {valueStr}
+                          </span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span
+                            className="h-1.5 w-16 rounded-full"
+                            style={{ background: scaleGradient }}
+                          />
+                          <span className="tabular-nums text-[10px] text-[#5c6b8a]">
+                            {scaleRangeText}
+                          </span>
+                        </div>
                       </div>
-                      <div className="tabular-nums text-[9.5px] text-[#5c6b8a]">
-                        {Math.round(d.tempMax)}°
+
+                      {/* Play Button + Interactive 7-Day Sparkline Scrubber */}
+                      <div className="flex items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={onToggleWeatherPlay}
+                          title={weatherPlaying ? 'Duraklat' : '7 Günlük Tahmini Oynat'}
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#261242]/12 bg-[#f4f2f8] text-[#190a2d] transition hover:bg-[#ebe7f3]"
+                        >
+                          {weatherPlaying ? (
+                            <Pause className="h-3.5 w-3.5 fill-current" />
+                          ) : (
+                            <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
+                          )}
+                        </button>
+
+                        <div className="min-w-0 flex-1">
+                          <div
+                            role="slider"
+                            tabIndex={0}
+                            aria-label="7 günlük atmosfer zaman çizelgesi"
+                            aria-valuemin={0}
+                            aria-valuemax={weatherGrid.times.length - 1}
+                            aria-valuenow={safeIdx}
+                            onClick={(e) => scrubFromClientX(e.clientX, e.currentTarget)}
+                            onMouseMove={(e) => {
+                              if (e.buttons === 1) {
+                                scrubFromClientX(e.clientX, e.currentTarget);
+                              }
+                            }}
+                            className="relative flex h-7 cursor-pointer select-none items-end gap-[2px] border-b border-[#261242]/14 pb-0.5 pt-2"
+                          >
+                            {series.map((val, i) => {
+                              const norm = Math.max(
+                                0.08,
+                                Math.min(1, (val - minV) / Math.max(0.001, maxV - minV))
+                              );
+                              const showBar =
+                                kind === 'precipitation' ? val >= 0.04 : true;
+                              const barColor =
+                                kind === 'precipitation'
+                                  ? val >= 2.5
+                                    ? 'bg-[#6247d4]'
+                                    : 'bg-[#4a78e4]'
+                                  : kind === 'temperature'
+                                    ? val >= 26
+                                      ? 'bg-orange-500'
+                                      : val <= 4
+                                        ? 'bg-sky-500'
+                                        : 'bg-amber-400'
+                                    : val >= 35
+                                      ? 'bg-[#6d3ed6]'
+                                      : 'bg-[#18b495]';
+
+                              return (
+                                <div key={i} className="flex h-full flex-1 items-end">
+                                  {showBar && (
+                                    <div
+                                      className={`w-full rounded-t-[2px] transition-opacity ${barColor} ${
+                                        i === safeIdx ? 'opacity-100' : 'opacity-65'
+                                      }`}
+                                      style={{ height: `${Math.round(norm * 100)}%` }}
+                                    />
+                                  )}
+                                </div>
+                              );
+                            })}
+
+                            {/* Criora vertical cursor needle */}
+                            <div
+                              className="pointer-events-none absolute bottom-0 top-0 w-[2px] -translate-x-1/2 bg-[#190a2d]"
+                              style={{ left: `${cursorPct}%` }}
+                            >
+                              <span className="absolute -top-1 left-1.5 whitespace-nowrap text-[9px] font-semibold text-[#5c6b8a]">
+                                {isNowStep ? 'Şimdi' : ''}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Day labels aligned under 7-day track */}
+                          <div className="mt-1 grid grid-cols-7 text-center text-[10px] font-medium text-[#5c6b8a]">
+                            {dayLabels.slice(0, 7).map((d) => (
+                              <span key={d.idx}>{d.label}</span>
+                            ))}
+                          </div>
+                        </div>
                       </div>
                     </div>
                   );
-                })}
+                })()
+              ) : (
+                <div className="mt-2 flex items-center justify-center gap-2 py-1.5 text-[11px] text-[#5c6b8a]">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#18b495]" />
+                  <span>
+                    {weatherLoading
+                      ? 'Canlı atmosfer ve rüzgâr ızgarası yükleniyor…'
+                      : 'Atmosfer verisi hazırlanıyor…'}
+                  </span>
+                </div>
+              )
+            ) : !companyProfile?.isCustomized && placeReport?.daily?.length ? (
+              <div className="mt-2 px-1">
+                <div className="mb-1 flex items-center justify-between text-[11px]">
+                  <span className="truncate font-semibold text-[#190a2d]">
+                    {selectedLabel || 'Seçili Konum'}{' '}
+                    <span className="font-normal text-[#5c6b8a]">• 7 Günlük Özet</span>
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                    <span className="h-2 w-2 rounded-full bg-amber-500" />
+                    <span className="h-2 w-2 rounded-full bg-orange-500" />
+                    <span className="h-2 w-2 rounded-full bg-red-500" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-7 gap-1">
+                  {placeReport.daily.slice(0, 7).map((d) => {
+                    const isRainy = d.precipSum >= 10;
+                    const isHotOrStorm = d.tempMax >= 34 || d.windGustMax >= 55;
+                    const barColor = isRainy
+                      ? 'bg-[#3b6fe0]'
+                      : isHotOrStorm
+                        ? 'bg-amber-500'
+                        : 'bg-[#18b495]';
+                    return (
+                      <div key={d.date} className="text-center text-[10px]">
+                        <div className={`h-1.5 w-full rounded-full ${barColor}`} />
+                        <div className="mt-1 font-semibold text-[#190a2d]">
+                          {new Date(d.date).toLocaleDateString('tr-TR', { weekday: 'short' })}
+                        </div>
+                        <div className="tabular-nums text-[9.5px] text-[#5c6b8a]">
+                          {Math.round(d.tempMax)}°
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ) : (
-            <div className="mt-1.5 px-1 text-center text-[11px] text-[#5c6b8a]">
-              Konuma tıklayın: <strong className="text-[#190a2d]">1–50 yıl risk & fırsat</strong>,
-              finansal EAL/PML ve PDF raporu açılır.
-            </div>
-          )}
+            ) : (
+              <div className="mt-1.5 px-1 text-center text-[11px] text-[#5c6b8a]">
+                Konuma tıklayın: <strong className="text-[#190a2d]">1–50 yıl risk & fırsat</strong>,
+                finansal EAL/PML ve PDF raporu açılır.
+              </div>
+            )}
+          </div>
         </div>
-      </div>
       )}
     </>
   );

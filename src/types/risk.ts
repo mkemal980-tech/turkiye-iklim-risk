@@ -13,6 +13,8 @@ export interface LegendStop {
   label: string;
 }
 
+export type WeatherFieldKind = 'precipitation' | 'temperature' | 'wind';
+
 export interface RiskLayerConfig {
   id: string;
   name: string;
@@ -24,6 +26,8 @@ export interface RiskLayerConfig {
   attribution: string;
   unit: string;
   status: LayerStatus;
+  /** Dynamic live regional atmospheric field + timeline (Criora style) */
+  weatherField?: WeatherFieldKind;
   /** External WMTS / XYZ template (e.g. NASA GIBS) */
   tileUrl?: string;
   tileSize?: number;
