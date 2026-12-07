@@ -271,5 +271,5 @@ html.map-mode #root {
 }
 
 .rg-hero-video {
-  filter: grayscale(1) contrast(1.15) brightness(0.9);
+  filter: saturate(0.25) contrast(1.05) brightness(0.95);
 }

@@ -72,11 +72,13 @@ const CATEGORIES: RiskLayerConfig['category'][] = [
   'terrain',
 ];
 
-// Arka plan klipleri public/video/ altına eklenince buraya yazılır. Liste boşken
-// video yüklenmez ve üst bölüm düz lacivert kalır. Örnek:
-//   { webm: '/video/hero-yangin.webm', mp4: '/video/hero-yangin.mp4', poster: '/video/hero-yangin.jpg' },
-//   { webm: '/video/hero-sel.webm', mp4: '/video/hero-sel.mp4', poster: '/video/hero-sel.jpg' },
-const HERO_CLIPS: HeroClip[] = [];
+// Arka plan klipleri (public/video/, 720p, sessiz). Kaynak: Pexels, ücretsiz lisans.
+const HERO_CLIPS: HeroClip[] = [
+  { mp4: '/video/hero-yangin.mp4', poster: '/video/hero-yangin.jpg' },
+  { mp4: '/video/hero-sel.mp4', poster: '/video/hero-sel.jpg' },
+  { mp4: '/video/hero-hortum.mp4', poster: '/video/hero-hortum.jpg' },
+  { mp4: '/video/hero-firtina.mp4', poster: '/video/hero-firtina.jpg' },
+];
 
 const inputClass =
   'mt-1.5 w-full rounded-lg border border-white/12 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder-white/30 outline-none transition focus:border-rg-sky/70 focus:bg-white/[0.06] focus:ring-2 focus:ring-rg-sky/20';

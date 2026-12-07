@@ -109,8 +109,8 @@ export function HeroVideoBackground({ clips, fadeMs = 1400 }: HeroVideoBackgroun
 
       {/* Mavi perde: videoyu marka mavisine boyar ve silikleştirir */}
       <div className="absolute inset-0 bg-rg-blue mix-blend-color" />
-      <div className="absolute inset-0 bg-rg-navy/80" />
-      <div className="absolute inset-0 bg-gradient-to-r from-rg-navy via-rg-navy/70 to-rg-navy/30" />
+      <div className="absolute inset-0 bg-rg-navy/60" />
+      <div className="absolute inset-0 bg-gradient-to-r from-rg-navy/95 via-rg-navy/60 to-rg-navy/10" />
       <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-rg-navy to-transparent" />
     </div>
   );
