@@ -3,23 +3,30 @@ import {
   Activity,
   AlertTriangle,
   Building2,
-  ChevronLeft,
-  ChevronRight,
+  Check,
+  ChevronDown,
   GitBranch,
-  Home,
-  Info,
+  Globe2,
   Layers,
   LogOut,
   MapPin,
+  Radio,
   RefreshCw,
   Search,
   Wind,
+  X,
 } from 'lucide-react';
 import { CATEGORY_LABELS, RISK_LAYERS } from '../data/layers';
-import { searchProvinces } from '../data/turkeyProvinces';
+import { searchProvinces, TURKEY_PROVINCES } from '../data/turkeyProvinces';
 import { SECTOR_PROFILES } from '../lib/companyRiskAssessment';
 import { WorkcaseUser } from '../lib/workcaseAuth';
-import { CompanyProfile, LiveFeedsState, ProvinceRecord, RiskLayerConfig } from '../types/risk';
+import {
+  CompanyProfile,
+  LiveFeedsState,
+  PlaceOpenMeteoReport,
+  ProvinceRecord,
+  RiskLayerConfig,
+} from '../types/risk';
 
 interface SidebarProps {
   liveFeeds: LiveFeedsState;
@@ -36,6 +43,9 @@ interface SidebarProps {
   onPickProvince: (province: ProvinceRecord) => void;
   onPickCoordinate: (lat: number, lon: number, label?: string) => void;
   onOpenSources: () => void;
+  hasSelectedLocation?: boolean;
+  placeReport?: PlaceOpenMeteoReport | null;
+  selectedLabel?: string | null;
   user?: WorkcaseUser | null;
   companyProfile?: CompanyProfile;
   onOpenCompanyProfile?: () => void;
@@ -52,6 +62,15 @@ const CATEGORIES: RiskLayerConfig['category'][] = [
   'terrain',
 ];
 
+const QUICK_LAYER_IDS = [
+  { id: null, label: 'Temiz' },
+  { id: 'eshm20_pga', label: 'Deprem ESHM20' },
+  { id: 'mgm_meteouyari', label: 'MGM Uyarı' },
+  { id: 'wri_water_stress', label: 'Su Stresi' },
+  { id: 'wri_flood_100y', label: 'Taşkın 100y' },
+  { id: 'cmip6_warming_2050', label: '2050 Isınma' },
+] as const;
+
 export function Sidebar({
   liveFeeds,
   refreshingLive,
@@ -67,15 +86,17 @@ export function Sidebar({
   onPickProvince,
   onPickCoordinate,
   onOpenSources,
+  hasSelectedLocation = false,
+  placeReport = null,
+  selectedLabel = null,
   user,
   companyProfile,
   onOpenCompanyProfile,
   onOpenLanding,
   onLogout,
 }: SidebarProps) {
-  const [collapsed, setCollapsed] = useState(false);
   const [query, setQuery] = useState('');
-  const [tab, setTab] = useState<'layers' | 'events'>('layers');
+  const [drawerMode, setDrawerMode] = useState<'layers' | 'events' | null>(null);
 
   const provinceMatches = useMemo(() => searchProvinces(query), [query]);
 
@@ -94,71 +115,299 @@ export function Sidebar({
       .slice(0, 10);
   }, [liveFeeds.earthquakes]);
 
-  if (collapsed) {
-    return (
-      <div className="absolute left-3 top-3 z-20 flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setCollapsed(false)}
-          className="flex items-center gap-2 rounded-xl border border-slate-700/80 bg-slate-950/90 px-3 py-2 text-xs font-medium text-slate-100 shadow-lg backdrop-blur-md hover:border-sky-500/60"
-        >
-          <ChevronRight className="h-4 w-4 text-sky-400" />
-          <span>Paneli Aç</span>
-        </button>
-      </div>
-    );
-  }
+  // Top-bar scrolling ticker items (earthquakes + active MGM warnings)
+  const tickerItems = useMemo(() => {
+    const items: Array<{
+      id: string;
+      dotColor: string;
+      title: string;
+      meta: string;
+      onClick: () => void;
+    }> = [];
+
+    for (const w of liveFeeds.mgmWarnings.warnings.slice(0, 5)) {
+      const prov = TURKEY_PROVINCES.find((p) => p.plate === w.plate);
+      items.push({
+        id: `mgm-${w.id}`,
+        dotColor:
+          w.level === 'red' ? '#ef4444' : w.level === 'orange' ? '#f97316' : '#f59e0b',
+        title: `MGM ${w.event}`,
+        meta: w.province,
+        onClick: () => {
+          if (prov) onPickProvince(prov);
+        },
+      });
+    }
+
+    for (const q of recentSignificantQuakes.slice(0, 6)) {
+      const [lon, lat] = q.geometry.coordinates;
+      const mag = q.properties.magnitude ?? 0;
+      items.push({
+        id: `eq-${q.properties.id}`,
+        dotColor: mag >= 4.5 ? '#ef4444' : mag >= 3.5 ? '#f97316' : '#f59e0b',
+        title: `Deprem M${mag.toFixed(1)}`,
+        meta: q.properties.location || q.properties.title,
+        onClick: () => onPickCoordinate(lat, lon, q.properties.location || q.properties.title),
+      });
+    }
+
+    if (items.length === 0) {
+      items.push({
+        id: 'calm',
+        dotColor: '#18b495',
+        title: 'Canlı Türkiye İzleme',
+        meta: 'AFAD • Kandilli • MGM aktif',
+        onClick: () => setDrawerMode('events'),
+      });
+    }
+    return items;
+  }, [liveFeeds.mgmWarnings.warnings, recentSignificantQuakes, onPickProvince, onPickCoordinate]);
+
+  const pulseScore = useMemo(() => {
+    const strongQuakes = liveFeeds.earthquakes.features.filter(
+      (f) => (f.properties.magnitude ?? 0) >= 4.0
+    ).length;
+    return Math.min(99, liveFeeds.mgmWarnings.count * 6 + strongQuakes * 5);
+  }, [liveFeeds.earthquakes.features, liveFeeds.mgmWarnings.count]);
+
+  const defaultLegendStops = [
+    { color: '#ef4444', label: 'Kritik' },
+    { color: '#f97316', label: 'Yüksek' },
+    { color: '#f59e0b', label: 'Orta' },
+    { color: '#10b981', label: 'Düşük' },
+  ];
+
+  const legendStops = activeLayer?.legend?.length ? activeLayer.legend : defaultLegendStops;
 
   return (
-    <aside className="absolute bottom-3 left-3 top-3 z-20 flex w-[345px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-950/92 shadow-2xl backdrop-blur-xl">
-      {/* Header */}
-      <div className="flex items-start justify-between border-b border-slate-800/80 px-4 py-3.5">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
-            <h1 className="text-sm font-bold tracking-tight text-slate-100">
-              Türkiye İklim & Afet Riski
-            </h1>
+    <>
+      {/* 1. Top Global Frosted Bar (Criora header.glass-bar) */}
+      <header className="glass-bar fixed left-0 right-0 top-0 z-30 flex h-[50px] items-center justify-between gap-3 px-4">
+        {/* Left: Brand & Text Navigation */}
+        <div className="flex shrink-0 items-center gap-4">
+          <button
+            type="button"
+            onClick={() => onSelectLayer(null)}
+            className="flex items-center gap-2 text-left"
+          >
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#190a2d] text-white shadow-sm">
+              <Globe2 className="h-3.5 w-3.5" />
+            </div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-[13px] font-bold tracking-tight text-[#190a2d]">
+                WORKCASE
+              </span>
+              <span className="hidden text-[10px] font-semibold tracking-[0.1em] text-[#5c6b8a] sm:inline">
+                İKLİM RİSKİ
+              </span>
+            </div>
+          </button>
+
+          <nav className="hidden items-center gap-1 md:flex">
+            <span className="rounded-lg bg-[#190a2d]/6 px-2.5 py-1 text-[13px] font-semibold text-[#190a2d]">
+              Harita
+            </span>
+            {onOpenLanding && (
+              <button
+                type="button"
+                onClick={onOpenLanding}
+                className="rounded-lg px-2.5 py-1 text-[13px] font-medium text-[#5c6b8a] transition hover:text-[#190a2d]"
+              >
+                Tanıtım
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onOpenSources}
+              className="rounded-lg px-2.5 py-1 text-[13px] font-medium text-[#5c6b8a] transition hover:text-[#190a2d]"
+            >
+              Kaynaklar
+            </button>
+          </nav>
+        </div>
+
+        {/* Center: Live Event Ticker with soft Criora edge fade */}
+        <div
+          className="hidden min-w-0 flex-1 overflow-hidden lg:block"
+          style={{
+            maskImage:
+              'linear-gradient(to right, transparent, black 24px, black calc(100% - 28px), transparent)',
+            WebkitMaskImage:
+              'linear-gradient(to right, transparent, black 24px, black calc(100% - 28px), transparent)',
+          }}
+        >
+          <div className="ticker-track items-center gap-6">
+            {[...tickerItems, ...tickerItems].map((item, idx) => (
+              <button
+                key={`${item.id}-${idx}`}
+                type="button"
+                onClick={item.onClick}
+                className="inline-flex shrink-0 items-center gap-2 rounded-full px-2 py-1 text-xs transition hover:bg-[#190a2d]/5"
+              >
+                <span
+                  className="inline-block h-2 w-2 rounded-full"
+                  style={{
+                    backgroundColor: item.dotColor,
+                    boxShadow: `0 0 0 3px ${item.dotColor}25`,
+                  }}
+                />
+                <span className="font-semibold text-[#190a2d]">{item.title}</span>
+                <span className="max-w-[160px] truncate text-[#5c6b8a]">{item.meta}</span>
+              </button>
+            ))}
           </div>
-          <p className="mt-0.5 text-[11px] text-slate-400">
-            Açık veri tabanlı • Ticari olmayan platform
-          </p>
-        </div>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={onOpenSources}
-            title="Veri Kaynakları ve Lisanslar"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-sky-300"
-          >
-            <Info className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setCollapsed(true)}
-            title="Paneli Daralt"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* Province / Coordinate Search */}
-      <div className="relative border-b border-slate-800/80 px-4 py-3">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="81 il ara (ör. Konya, İzmir) veya enlem, boylam"
-            className="w-full rounded-xl border border-slate-700/80 bg-slate-900/90 py-2 pl-9 pr-3 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-sky-500"
-          />
         </div>
 
+        {/* Right: Company Profile + User + Logout */}
+        <div className="flex shrink-0 items-center gap-2">
+          {companyProfile && onOpenCompanyProfile && (
+            <button
+              type="button"
+              onClick={onOpenCompanyProfile}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                companyProfile.isCustomized
+                  ? 'border-[#18b495]/40 bg-[#18b495]/12 text-[#12826b] hover:bg-[#18b495]/20'
+                  : 'border-[#261242]/12 bg-white/80 text-[#190a2d] hover:bg-white'
+              }`}
+            >
+              <Building2 className="h-3.5 w-3.5" />
+              <span className="max-w-[140px] truncate">
+                {companyProfile.isCustomized
+                  ? companyProfile.companyName || SECTOR_PROFILES[companyProfile.sector].label
+                  : 'Tesis Profili'}
+              </span>
+            </button>
+          )}
+
+          {user && (
+            <span className="hidden max-w-[150px] truncate text-[11px] font-medium text-[#5c6b8a] xl:inline">
+              {user.email}
+            </span>
+          )}
+
+          {onLogout && (
+            <button
+              type="button"
+              onClick={onLogout}
+              title="Çıkış Yap"
+              className="criora-primary-btn inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Çıkış</span>
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* 2. Top-Left Pulse Card & Vertical Legend (shown when LocationRiskPanel is closed) */}
+      {!hasSelectedLocation && (
+        <div className="fixed left-4 top-[64px] z-20 flex flex-col items-start gap-2.5">
+          {/* Pulse Ring Gauge Card */}
+          <button
+            type="button"
+            onClick={() => setDrawerMode((m) => (m === 'events' ? null : 'events'))}
+            title="Türkiye Canlı Afet İndeksi — Detayları Aç"
+            className="map-control flex h-[56px] w-[56px] items-center justify-center p-1"
+          >
+            <div className="relative flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#261242]/15">
+              <div
+                className="absolute inset-0 rounded-full border-2 border-transparent"
+                style={{
+                  borderTopColor: pulseScore >= 40 ? '#ef4444' : pulseScore >= 15 ? '#f59e0b' : '#18b495',
+                  borderRightColor: pulseScore >= 20 ? '#f59e0b' : 'transparent',
+                }}
+              />
+              <span className="tabular-nums text-xs font-bold text-[#190a2d]">{pulseScore}</span>
+            </div>
+          </button>
+
+          {/* Compact Vertical Legend Pill */}
+          <div className="map-control max-w-[140px] px-2.5 py-2">
+            {activeLayer && (
+              <div className="mb-1.5 truncate text-[10px] font-semibold text-[#190a2d]">
+                {activeLayer.unit}
+              </div>
+            )}
+            <div className="space-y-1">
+              {legendStops.slice(0, 4).map((stop) => (
+                <div key={stop.label} className="flex items-center gap-1.5 text-[10px] text-[#190a2d]">
+                  <span
+                    className="inline-block h-2.5 w-1.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: stop.color }}
+                  />
+                  <span className="truncate font-medium">{stop.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3. Top-Right Unified Search + Mode Toggles + Morphing Drawer */}
+      <div className="fixed right-4 top-[64px] z-20 flex w-[410px] max-w-[calc(100vw-32px)] flex-col items-end">
+        {/* Control Row */}
+        <div className="flex w-full items-center gap-2">
+          <div className="search-surface flex h-[42px] min-w-0 flex-1 items-center gap-2 px-3">
+            <Search className="h-4 w-4 shrink-0 text-[#5c6b8a]" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="81 il ara veya enlem, boylam"
+              className="w-full min-w-0 bg-transparent text-xs font-medium text-[#190a2d] placeholder-[#5c6b8a]/75 outline-none"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                className="rounded p-0.5 text-[#5c6b8a] hover:text-[#190a2d]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setDrawerMode((m) => (m === 'events' ? null : 'events'))}
+            title="Canlı Afet Akışları"
+            className={`flex h-[42px] shrink-0 items-center gap-1.5 rounded-[10px] px-3 text-xs font-semibold transition ${
+              drawerMode === 'events'
+                ? 'bg-[#190a2d] text-white shadow-md'
+                : 'map-control text-[#190a2d]'
+            }`}
+          >
+            <Radio
+              className={`h-3.5 w-3.5 ${
+                drawerMode === 'events' ? 'text-[#1ee2c4]' : 'text-[#12826b]'
+              }`}
+            />
+            <span className="tabular-nums">{liveFeeds.earthquakes.features.length}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDrawerMode((m) => (m === 'layers' ? null : 'layers'))}
+            title="İklim ve Risk Katmanları"
+            className={`relative flex h-[42px] shrink-0 items-center gap-1.5 rounded-[10px] px-3 text-xs font-semibold transition ${
+              drawerMode === 'layers'
+                ? 'bg-[#190a2d] text-white shadow-md'
+                : 'map-control text-[#190a2d]'
+            }`}
+          >
+            <Layers className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Katmanlar</span>
+            {activeLayer && (
+              <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#18b495] px-1 text-[10px] font-bold text-white">
+                1
+              </span>
+            )}
+          </button>
+        </div>
+
+        {/* Search Autocomplete Panel */}
         {(provinceMatches.length > 0 || parsedCoord) && (
-          <div className="absolute left-4 right-4 top-[52px] z-30 max-h-60 overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
+          <div className="map-panel mt-2 max-h-64 w-full overflow-y-auto p-2">
             {parsedCoord && (
               <button
                 type="button"
@@ -166,7 +415,7 @@ export function Sidebar({
                   onPickCoordinate(parsedCoord.lat, parsedCoord.lon);
                   setQuery('');
                 }}
-                className="flex w-full items-center justify-between px-3 py-2 text-left text-xs text-sky-300 hover:bg-slate-800"
+                className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium text-[#12826b] hover:bg-[#f4f2f8]"
               >
                 <span className="flex items-center gap-2">
                   <MapPin className="h-3.5 w-3.5" />
@@ -182,371 +431,453 @@ export function Sidebar({
                   onPickProvince(p);
                   setQuery('');
                 }}
-                className="flex w-full items-center justify-between border-t border-slate-800/70 px-3 py-2 text-left text-xs hover:bg-slate-800 first:border-t-0"
+                className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition hover:bg-[#f4f2f8]"
               >
-                <span className="font-medium text-slate-100">
+                <span className="font-semibold text-[#190a2d]">
                   {String(p.plate).padStart(2, '0')} • {p.name}
                 </span>
-                <span className="text-[11px] text-slate-400">{p.region}</span>
+                <span className="text-[11px] text-[#5c6b8a]">{p.region}</span>
               </button>
             ))}
           </div>
         )}
-      </div>
 
-      {/* Company / Facility Profile Bar */}
-      {companyProfile && onOpenCompanyProfile && (
-        <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-900/50 px-4 py-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <Building2
-              className={`h-3.5 w-3.5 shrink-0 ${
-                companyProfile.isCustomized ? 'text-emerald-400' : 'text-slate-400'
-              }`}
-            />
-            <div className="min-w-0">
-              <div className="truncate text-[11px] font-semibold text-slate-200">
-                {companyProfile.isCustomized
-                  ? companyProfile.companyName || SECTOR_PROFILES[companyProfile.sector].label
-                  : 'Genel Konum Profili'}
+        {/* Expanded Floating Morphing Drawer (Layers / Events) */}
+        {drawerMode && (
+          <div className="map-panel mt-2 flex max-h-[calc(100vh-235px)] w-full flex-col overflow-hidden">
+            {/* Drawer Header Tabs */}
+            <div className="flex items-center justify-between gap-2 border-b border-[#261242]/10 px-4 py-3">
+              <div className="segments grid flex-1 grid-cols-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setDrawerMode('layers')}
+                  className={`py-1.5 font-semibold transition ${
+                    drawerMode === 'layers'
+                      ? 'segment-active'
+                      : 'text-[#5c6b8a] hover:text-[#190a2d]'
+                  }`}
+                >
+                  Risk Katmanları ({RISK_LAYERS.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDrawerMode('events')}
+                  className={`py-1.5 font-semibold transition ${
+                    drawerMode === 'events'
+                      ? 'segment-active'
+                      : 'text-[#5c6b8a] hover:text-[#190a2d]'
+                  }`}
+                >
+                  Canlı Olaylar
+                </button>
               </div>
-              <div className="truncate text-[9.5px] text-slate-400">
-                {companyProfile.isCustomized
-                  ? `${SECTOR_PROFILES[companyProfile.sector].label}${
-                      companyProfile.facilityName ? ` • ${companyProfile.facilityName}` : ''
-                    }`
-                  : 'Sektör & kırılganlık bilgisi ekleyin'}
-              </div>
+              <button
+                type="button"
+                onClick={() => setDrawerMode(null)}
+                className="rounded-lg p-1.5 text-[#5c6b8a] hover:bg-[#f4f2f8] hover:text-[#190a2d]"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
-          </div>
-          <button
-            type="button"
-            onClick={onOpenCompanyProfile}
-            className={`shrink-0 rounded-lg border px-2.5 py-1 text-[10px] font-semibold transition ${
-              companyProfile.isCustomized
-                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
-                : 'border-sky-500/40 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25'
-            }`}
-          >
-            {companyProfile.isCustomized ? 'Düzenle' : 'Tesis Seç'}
-          </button>
-        </div>
-      )}
 
-      {/* Live Feeds Strip */}
-      <div className="border-b border-slate-800/80 px-4 py-2.5">
-        <div className="mb-2 flex items-center justify-between text-[11px] text-slate-400">
-          <span>
-            Canlı Akışlar{' '}
-            {liveFeeds.meta.isSeedData ? (
-              <span className="text-amber-400">(Örnek / Önbellek)</span>
-            ) : (
-              <span className="text-emerald-400">(Güncel)</span>
-            )}
-          </span>
-          <button
-            type="button"
-            onClick={onRefreshLive}
-            disabled={refreshingLive}
-            className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-sky-400 hover:bg-slate-800 disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3 w-3 ${refreshingLive ? 'animate-spin' : ''}`} />
-            <span>Canlı Yenile</span>
-          </button>
-        </div>
+            {/* Drawer Body */}
+            <div className="flex-1 overflow-y-auto px-4 py-3">
+              {drawerMode === 'layers' ? (
+                <div className="space-y-4">
+                  {/* Persistent Quick Toggles */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={onToggleEarthquakes}
+                      className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                        showEarthquakes
+                          ? 'border-[#18b495]/40 bg-[#18b495]/10 text-[#12826b]'
+                          : 'border-[#261242]/10 bg-[#f8f7fc] text-[#5c6b8a]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <Activity className="h-3.5 w-3.5" />
+                        Depremler
+                      </span>
+                      <span className="tabular-nums">{liveFeeds.earthquakes.features.length}</span>
+                    </button>
 
-        <div className="grid grid-cols-4 gap-1.5">
-          <button
-            type="button"
-            onClick={onToggleEarthquakes}
-            className={`flex flex-col items-start rounded-xl border px-2 py-1.5 text-left transition ${
-              showEarthquakes
-                ? 'border-sky-500/60 bg-sky-500/10 text-sky-200'
-                : 'border-slate-800 bg-slate-900/50 text-slate-500'
-            }`}
-          >
-            <div className="flex w-full items-center justify-between">
-              <Activity className="h-3.5 w-3.5" />
-              <span className="text-[11px] font-bold">{liveFeeds.earthquakes.features.length}</span>
-            </div>
-            <span className="mt-1 text-[10px]">Deprem</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleFaults}
-            className={`flex flex-col items-start rounded-xl border px-2 py-1.5 text-left transition ${
-              showFaults
-                ? 'border-rose-500/60 bg-rose-500/10 text-rose-200'
-                : 'border-slate-800 bg-slate-900/50 text-slate-500'
-            }`}
-          >
-            <div className="flex w-full items-center justify-between">
-              <GitBranch className="h-3.5 w-3.5" />
-              <span className="text-[11px] font-bold">908</span>
-            </div>
-            <span className="mt-1 text-[10px]">Diri Fay</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              const mgmLayer = RISK_LAYERS.find((l) => l.id === 'mgm_meteouyari') ?? null;
-              onSelectLayer(activeLayer?.id === 'mgm_meteouyari' ? null : mgmLayer);
-              setTab('layers');
-            }}
-            className={`flex flex-col items-start rounded-xl border px-2 py-1.5 text-left transition ${
-              activeLayer?.id === 'mgm_meteouyari'
-                ? 'border-amber-400 bg-amber-500/20 text-amber-100'
-                : liveFeeds.mgmWarnings.count > 0
-                  ? 'border-amber-500/50 bg-amber-500/10 text-amber-200 hover:bg-amber-500/15'
-                  : 'border-slate-800 bg-slate-900/50 text-slate-400 hover:border-slate-700'
-            }`}
-          >
-            <div className="flex w-full items-center justify-between">
-              <AlertTriangle className="h-3.5 w-3.5" />
-              <span className="text-[11px] font-bold">{liveFeeds.mgmWarnings.count}</span>
-            </div>
-            <span className="mt-1 text-[10px]">MGM Uyarı</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              const airLayer = RISK_LAYERS.find((l) => l.id === 'tr_air_stations') ?? null;
-              onSelectLayer(activeLayer?.id === 'tr_air_stations' ? null : airLayer);
-              setTab('layers');
-            }}
-            className={`flex flex-col items-start rounded-xl border px-2 py-1.5 text-left transition ${
-              activeLayer?.id === 'tr_air_stations'
-                ? 'border-emerald-400 bg-emerald-500/20 text-emerald-100'
-                : 'border-slate-800 bg-slate-900/50 text-slate-300 hover:border-slate-700'
-            }`}
-          >
-            <div className="flex w-full items-center justify-between">
-              <Wind className="h-3.5 w-3.5 text-emerald-400" />
-              <span className="text-[11px] font-bold">{liveFeeds.airStations.features.length}</span>
-            </div>
-            <span className="mt-1 text-[10px]">Hava İst.</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="grid grid-cols-2 border-b border-slate-800/80 bg-slate-900/40 p-1 text-xs">
-        <button
-          type="button"
-          onClick={() => setTab('layers')}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 font-medium transition ${
-            tab === 'layers' ? 'bg-slate-800 text-sky-300' : 'text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Layers className="h-3.5 w-3.5" />
-          <span>Risk Katmanları</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('events')}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 font-medium transition ${
-            tab === 'events' ? 'bg-slate-800 text-sky-300' : 'text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Activity className="h-3.5 w-3.5" />
-          <span>Son Depremler</span>
-        </button>
-      </div>
-
-      {/* Scrollable Body */}
-      <div className="flex-1 overflow-y-auto px-4 py-3">
-        {tab === 'layers' ? (
-          <div className="space-y-4">
-            {activeLayer && (
-              <div className="rounded-xl border border-sky-500/40 bg-slate-900/90 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-sky-300">{activeLayer.name}</span>
-                  <button
-                    type="button"
-                    onClick={() => onSelectLayer(null)}
-                    className="text-[11px] text-slate-400 hover:text-white"
-                  >
-                    Kapat
-                  </button>
-                </div>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
-                  {activeLayer.description}
-                </p>
-
-                {activeLayer.status === 'pipeline-ready' ? (
-                  <div className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-200">
-                    <div className="font-semibold">R2 / GDAL Pipeline Katmanı</div>
-                    <div className="mt-0.5 text-amber-100/80">
-                      Bu katmanı haritada görüntülemek için ham açık veriyi Türkiye sınırına kırpıp{' '}
-                      <code className="text-amber-300">VITE_R2_BASE_URL</code> içine yükleyin:
-                    </div>
-                    {activeLayer.pipelineHint && (
-                      <pre className="mt-1.5 overflow-x-auto rounded bg-slate-950/90 p-1.5 text-[10px] text-slate-300">
-                        {activeLayer.pipelineHint}
-                      </pre>
-                    )}
+                    <button
+                      type="button"
+                      onClick={onToggleFaults}
+                      className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                        showFaults
+                          ? 'border-rose-300 bg-rose-50 text-rose-700'
+                          : 'border-[#261242]/10 bg-[#f8f7fc] text-[#5c6b8a]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <GitBranch className="h-3.5 w-3.5" />
+                        Diri Fay
+                      </span>
+                      <span className="tabular-nums">908</span>
+                    </button>
                   </div>
-                ) : (
-                  <div className="mt-2.5 flex items-center gap-2 text-[11px] text-slate-300">
-                    <span>Opaklık</span>
-                    <input
-                      type="range"
-                      min={0.15}
-                      max={1}
-                      step={0.05}
-                      value={layerOpacity}
-                      onChange={(e) => onChangeOpacity(Number(e.target.value))}
-                      className="h-1.5 flex-1 accent-sky-400"
-                    />
-                    <span className="w-8 text-right">{Math.round(layerOpacity * 100)}%</span>
-                  </div>
-                )}
 
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {activeLayer.legend.map((stop) => (
-                    <div key={stop.label} className="flex items-center gap-1.5 text-[10px] text-slate-300">
-                      <span
-                        className="inline-block h-2.5 w-2.5 rounded-sm border border-white/20"
-                        style={{ backgroundColor: stop.color }}
-                      />
-                      <span>{stop.label}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {CATEGORIES.map((cat) => {
-              const items = RISK_LAYERS.filter((l) => l.category === cat);
-              if (!items.length) return null;
-              return (
-                <div key={cat}>
-                  <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    {CATEGORY_LABELS[cat]}
-                  </h3>
-                  <div className="space-y-1.5">
-                    {items.map((layer) => {
-                      const selected = activeLayer?.id === layer.id;
-                      return (
+                  {/* Active Layer Inspector */}
+                  {activeLayer && (
+                    <div className="rounded-2xl border border-[#261242]/12 bg-[#f8f7fc] p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#190a2d]">{activeLayer.name}</span>
                         <button
-                          key={layer.id}
                           type="button"
-                          onClick={() => onSelectLayer(selected ? null : layer)}
-                          className={`w-full rounded-xl border px-3 py-2 text-left transition ${
-                            selected
-                              ? 'border-sky-500 bg-sky-500/15'
-                              : 'border-slate-800/80 bg-slate-900/50 hover:border-slate-700 hover:bg-slate-900'
-                          }`}
+                          onClick={() => onSelectLayer(null)}
+                          className="text-[11px] font-medium text-[#5c6b8a] hover:text-[#190a2d]"
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-medium text-slate-100">{layer.name}</span>
-                            <span
-                              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                                layer.status === 'pipeline-ready'
-                                  ? 'bg-slate-800 text-slate-400'
-                                  : 'bg-emerald-500/15 text-emerald-300'
-                              }`}
-                            >
-                              {layer.status === 'pipeline-ready' ? 'Pipeline' : 'Aktif'}
-                            </span>
-                          </div>
-                          <div className="mt-0.5 text-[10px] text-slate-400">
-                            {layer.sourceName} • {layer.license}
-                          </div>
+                          Temizle
                         </button>
-                      );
-                    })}
+                      </div>
+                      <p className="mt-1 text-[11px] leading-relaxed text-[#5c6b8a]">
+                        {activeLayer.description}
+                      </p>
+
+                      <div className="mt-2.5 flex items-center gap-2 text-[11px] text-[#5c6b8a]">
+                        <span>Opaklık</span>
+                        <input
+                          type="range"
+                          min={0.15}
+                          max={1}
+                          step={0.05}
+                          value={layerOpacity}
+                          onChange={(e) => onChangeOpacity(Number(e.target.value))}
+                          className="h-1.5 flex-1 accent-[#18b495]"
+                        />
+                        <span className="tabular-nums w-8 text-right font-semibold text-[#190a2d]">
+                          {Math.round(layerOpacity * 100)}%
+                        </span>
+                      </div>
+
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        {activeLayer.legend.map((stop) => (
+                          <div
+                            key={stop.label}
+                            className="flex items-center gap-1.5 text-[10px] font-medium text-[#190a2d]"
+                          >
+                            <span
+                              className="inline-block h-2.5 w-2.5 rounded-sm border border-black/10"
+                              style={{ backgroundColor: stop.color }}
+                            />
+                            <span>{stop.label}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Categorized Layer List */}
+                  {CATEGORIES.map((cat) => {
+                    const items = RISK_LAYERS.filter((l) => l.category === cat);
+                    if (!items.length) return null;
+                    return (
+                      <div key={cat}>
+                        <h3 className="mb-1.5 text-[10.5px] font-bold uppercase tracking-wider text-[#5c6b8a]">
+                          {CATEGORY_LABELS[cat]}
+                        </h3>
+                        <div className="space-y-1.5">
+                          {items.map((layer) => {
+                            const selected = activeLayer?.id === layer.id;
+                            return (
+                              <button
+                                key={layer.id}
+                                type="button"
+                                onClick={() => onSelectLayer(selected ? null : layer)}
+                                className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition ${
+                                  selected
+                                    ? 'border-[#18b495]/50 bg-[#18b495]/10'
+                                    : 'border-[#261242]/10 bg-white hover:border-[#261242]/20 hover:bg-[#f8f7fc]'
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  <div className="truncate text-xs font-semibold text-[#190a2d]">
+                                    {layer.name}
+                                  </div>
+                                  <div className="mt-0.5 truncate text-[10px] text-[#5c6b8a]">
+                                    {layer.sourceName}
+                                  </div>
+                                </div>
+                                {selected && (
+                                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#18b495] text-white">
+                                    <Check className="h-3 w-3" />
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                /* Events Mode (Criora Bento KPI Grid + Live Quakes) */
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between text-[11px] text-[#5c6b8a]">
+                    <span>
+                      Durum:{' '}
+                      <strong
+                        className={
+                          liveFeeds.meta.isSeedData ? 'text-amber-600' : 'text-[#12826b]'
+                        }
+                      >
+                        {liveFeeds.meta.isSeedData ? 'Önbellek' : 'Canlı Güncel'}
+                      </strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={onRefreshLive}
+                      disabled={refreshingLive}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#261242]/12 bg-[#f8f7fc] px-2.5 py-1 text-[11px] font-semibold text-[#190a2d] hover:bg-[#ede9fe]/50 disabled:opacity-50"
+                    >
+                      <RefreshCw
+                        className={`h-3 w-3 ${refreshingLive ? 'animate-spin' : ''}`}
+                      />
+                      <span>Canlı Yenile</span>
+                    </button>
+                  </div>
+
+                  {/* 2-Column Criora Bento Hazard KPI Cards */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={onToggleEarthquakes}
+                      className={`rounded-2xl border p-3 text-left transition ${
+                        showEarthquakes
+                          ? 'border-[#190a2d]/25 bg-[#f8f7fc]'
+                          : 'border-[#261242]/10 bg-white'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-[#5c6b8a]">
+                        <span className="h-2 w-2 rounded-full bg-amber-500 shadow-[0_0_0_3px_rgba(245,158,11,0.2)]" />
+                        <span>Depremler</span>
+                      </div>
+                      <div className="tabular-nums mt-1.5 text-2xl font-bold text-[#190a2d]">
+                        {liveFeeds.earthquakes.features.length}
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const mgm = RISK_LAYERS.find((l) => l.id === 'mgm_meteouyari') ?? null;
+                        onSelectLayer(activeLayer?.id === 'mgm_meteouyari' ? null : mgm);
+                      }}
+                      className={`rounded-2xl border p-3 text-left transition ${
+                        activeLayer?.id === 'mgm_meteouyari'
+                          ? 'border-amber-400 bg-amber-50'
+                          : 'border-[#261242]/10 bg-white hover:bg-[#f8f7fc]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-[#5c6b8a]">
+                        <span className="h-2 w-2 rounded-full bg-orange-500 shadow-[0_0_0_3px_rgba(249,115,22,0.2)]" />
+                        <span>MGM Uyarı</span>
+                      </div>
+                      <div className="tabular-nums mt-1.5 text-2xl font-bold text-[#190a2d]">
+                        {liveFeeds.mgmWarnings.count}
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const air = RISK_LAYERS.find((l) => l.id === 'tr_air_stations') ?? null;
+                        onSelectLayer(activeLayer?.id === 'tr_air_stations' ? null : air);
+                      }}
+                      className={`rounded-2xl border p-3 text-left transition ${
+                        activeLayer?.id === 'tr_air_stations'
+                          ? 'border-[#18b495] bg-[#18b495]/10'
+                          : 'border-[#261242]/10 bg-white hover:bg-[#f8f7fc]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-[#5c6b8a]">
+                        <Wind className="h-3 w-3 text-[#18b495]" />
+                        <span>Hava İst.</span>
+                      </div>
+                      <div className="tabular-nums mt-1.5 text-2xl font-bold text-[#190a2d]">
+                        {liveFeeds.airStations.features.length}
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const dams = RISK_LAYERS.find((l) => l.id === 'tr_dams') ?? null;
+                        onSelectLayer(activeLayer?.id === 'tr_dams' ? null : dams);
+                      }}
+                      className={`rounded-2xl border p-3 text-left transition ${
+                        activeLayer?.id === 'tr_dams'
+                          ? 'border-blue-400 bg-blue-50'
+                          : 'border-[#261242]/10 bg-white hover:bg-[#f8f7fc]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-[#5c6b8a]">
+                        <AlertTriangle className="h-3 w-3 text-blue-600" />
+                        <span>İl Barajları</span>
+                      </div>
+                      <div className="tabular-nums mt-1.5 text-2xl font-bold text-[#190a2d]">
+                        {liveFeeds.dams.features.length}
+                      </div>
+                    </button>
+                  </div>
+
+                  {/* Significant Quakes */}
+                  <div>
+                    <h3 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#5c6b8a]">
+                      Önemli Son Depremler
+                    </h3>
+                    <div className="space-y-1.5">
+                      {recentSignificantQuakes.length === 0 ? (
+                        <p className="text-xs text-[#5c6b8a]">Kayıt bulunamadı.</p>
+                      ) : (
+                        recentSignificantQuakes.map((q) => {
+                          const [lon, lat] = q.geometry.coordinates;
+                          const mag = q.properties.magnitude ?? 0;
+                          return (
+                            <button
+                              key={q.properties.id}
+                              type="button"
+                              onClick={() =>
+                                onPickCoordinate(
+                                  lat,
+                                  lon,
+                                  q.properties.location || q.properties.title
+                                )
+                              }
+                              className="flex w-full items-center justify-between rounded-xl border border-[#261242]/10 bg-white px-3 py-2 text-left transition hover:bg-[#f8f7fc]"
+                            >
+                              <div className="min-w-0 pr-2">
+                                <div className="truncate text-xs font-semibold text-[#190a2d]">
+                                  {q.properties.location || q.properties.title}
+                                </div>
+                                <div className="mt-0.5 text-[10px] text-[#5c6b8a]">
+                                  {q.properties.source} •{' '}
+                                  {new Date(q.properties.time).toLocaleString('tr-TR')}
+                                </div>
+                              </div>
+                              <span
+                                className={`tabular-nums shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold ${
+                                  mag >= 4.5
+                                    ? 'bg-red-100 text-red-700'
+                                    : mag >= 3.5
+                                      ? 'bg-amber-100 text-amber-800'
+                                      : 'bg-[#f4f2f8] text-[#190a2d]'
+                                }`}
+                              >
+                                M{mag.toFixed(1)}
+                              </span>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
                   </div>
                 </div>
+              )}
+            </div>
+
+            {/* Bottom Drag / Collapse Handle Pill (Criora signature) */}
+            <button
+              type="button"
+              onClick={() => setDrawerMode(null)}
+              title="Paneli Kapat"
+              className="flex w-full items-center justify-center border-t border-[#261242]/8 py-2 hover:bg-[#f8f7fc]"
+            >
+              <span className="flex items-center gap-1 rounded-full bg-[#261242]/12 px-5 py-1 text-[10px] font-medium text-[#5c6b8a]">
+                <ChevronDown className="h-3 w-3" />
+              </span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* 4. Bottom-Center Floating Quick-Layer & 7-Day Dock (Criora signature) */}
+      {!(drawerMode && hasSelectedLocation) && (
+        <div
+          className={`fixed bottom-4 z-20 hidden max-w-[calc(100vw-430px)] md:block ${
+            hasSelectedLocation
+              ? 'left-[calc(50%+192px)] -translate-x-1/2'
+              : 'left-1/2 -translate-x-1/2'
+          }`}
+        >
+        <div className="map-panel px-3 py-2.5">
+          {/* Quick Layer Segmented Control */}
+          <div className="segments flex items-center gap-0.5 text-[11.5px]">
+            {QUICK_LAYER_IDS.map((item) => {
+              const isSelected =
+                item.id === null ? activeLayer === null : activeLayer?.id === item.id;
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => {
+                    if (item.id === null) {
+                      onSelectLayer(null);
+                    } else {
+                      const target = RISK_LAYERS.find((l) => l.id === item.id) ?? null;
+                      onSelectLayer(activeLayer?.id === item.id ? null : target);
+                    }
+                  }}
+                  className={`whitespace-nowrap px-2.5 py-1.5 font-medium transition ${
+                    isSelected ? 'segment-active font-semibold' : 'text-[#5c6b8a] hover:text-[#190a2d]'
+                  }`}
+                >
+                  {item.label}
+                </button>
               );
             })}
           </div>
-        ) : (
-          <div className="space-y-2">
-            {recentSignificantQuakes.length === 0 ? (
-              <p className="text-xs text-slate-400">Gösterilecek deprem kaydı bulunamadı.</p>
-            ) : (
-              recentSignificantQuakes.map((q) => {
-                const [lon, lat] = q.geometry.coordinates;
-                const mag = q.properties.magnitude ?? 0;
-                return (
-                  <button
-                    key={q.properties.id}
-                    type="button"
-                    onClick={() => onPickCoordinate(lat, lon, q.properties.location || q.properties.title)}
-                    className="flex w-full items-center justify-between rounded-xl border border-slate-800/80 bg-slate-900/60 px-3 py-2 text-left hover:border-sky-500/50 hover:bg-slate-900"
-                  >
-                    <div className="min-w-0 pr-2">
-                      <div className="truncate text-xs font-medium text-slate-100">
-                        {q.properties.location || q.properties.title}
+
+          {/* 7-Day Mini Forecast / Location Strip (Criora bottom strip) */}
+          {placeReport?.daily?.length ? (
+            <div className="mt-2 px-1">
+              <div className="mb-1 flex items-center justify-between text-[11px]">
+                <span className="truncate font-semibold text-[#190a2d]">
+                  {selectedLabel || 'Seçili Konum'}{' '}
+                  <span className="font-normal text-[#5c6b8a]">• 7 Günlük Özet</span>
+                </span>
+                <div className="flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  <span className="h-2 w-2 rounded-full bg-amber-500" />
+                  <span className="h-2 w-2 rounded-full bg-orange-500" />
+                  <span className="h-2 w-2 rounded-full bg-red-500" />
+                </div>
+              </div>
+              <div className="grid grid-cols-7 gap-1">
+                {placeReport.daily.slice(0, 7).map((d) => {
+                  const isRainy = d.precipSum >= 10;
+                  const isHotOrStorm = d.tempMax >= 34 || d.windGustMax >= 55;
+                  const barColor = isRainy
+                    ? 'bg-[#3b6fe0]'
+                    : isHotOrStorm
+                      ? 'bg-amber-500'
+                      : 'bg-[#18b495]';
+                  return (
+                    <div key={d.date} className="text-center text-[10px]">
+                      <div className={`h-1.5 w-full rounded-full ${barColor}`} />
+                      <div className="mt-1 font-semibold text-[#190a2d]">
+                        {new Date(d.date).toLocaleDateString('tr-TR', { weekday: 'short' })}
                       </div>
-                      <div className="mt-0.5 text-[10px] text-slate-400">
-                        {q.properties.source} • {new Date(q.properties.time).toLocaleString('tr-TR')}
+                      <div className="tabular-nums text-[9.5px] text-[#5c6b8a]">
+                        {Math.round(d.tempMax)}°
                       </div>
                     </div>
-                    <span
-                      className={`shrink-0 rounded-lg px-2 py-1 text-xs font-bold ${
-                        mag >= 4.5
-                          ? 'bg-red-500/20 text-red-300'
-                          : mag >= 3.5
-                            ? 'bg-amber-500/20 text-amber-300'
-                            : 'bg-sky-500/20 text-sky-300'
-                      }`}
-                    >
-                      M{mag.toFixed(1)}
-                    </span>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Footer */}
-      <div className="border-t border-slate-800/80 bg-slate-950 px-4 py-2.5 text-[11px] text-slate-400">
-        {user && (
-          <div className="mb-2 flex items-center justify-between gap-2 border-b border-slate-800/70 pb-2">
-            <span className="truncate font-medium text-slate-300">{user.email}</span>
-            <div className="flex shrink-0 items-center gap-1.5">
-              {onOpenLanding && (
-                <button
-                  type="button"
-                  onClick={onOpenLanding}
-                  title="Ana Sayfa / Tanıtım"
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-800 bg-slate-900 px-2 py-1 text-[10px] text-slate-300 hover:border-slate-700 hover:text-white"
-                >
-                  <Home className="h-3 w-3" />
-                  <span>Tanıtım</span>
-                </button>
-              )}
-              {onLogout && (
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  title="Çıkış Yap"
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-800 bg-slate-900 px-2 py-1 text-[10px] text-rose-300 hover:border-rose-500/40 hover:bg-rose-500/10"
-                >
-                  <LogOut className="h-3 w-3" />
-                  <span>Çıkış</span>
-                </button>
-              )}
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        )}
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={onOpenSources}
-            className="text-sky-400 hover:underline"
-          >
-            Veri Kaynakları & Lisanslar
-          </button>
-          <span>WorkCase Lab</span>
+          ) : (
+            <div className="mt-1.5 px-1 text-center text-[11px] text-[#5c6b8a]">
+              Konuma tıklayın: <strong className="text-[#190a2d]">1–50 yıl risk & fırsat</strong>,
+              finansal EAL/PML ve PDF raporu açılır.
+            </div>
+          )}
         </div>
       </div>
-    </aside>
+      )}
+    </>
   );
 }

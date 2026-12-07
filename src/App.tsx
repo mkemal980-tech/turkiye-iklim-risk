@@ -31,9 +31,9 @@ function MapLoading() {
   return (
     <div
       role="status"
-      className="flex h-screen w-screen items-center justify-center bg-slate-950 text-sm text-slate-300"
+      className="flex h-screen w-screen items-center justify-center bg-[#fcfbff] text-sm font-medium text-[#190a2d]"
     >
-      <span className="mr-3 h-4 w-4 animate-spin rounded-full border-2 border-sky-400 border-t-transparent motion-reduce:animate-none" />
+      <span className="mr-3 h-4 w-4 animate-spin rounded-full border-2 border-[#18b495] border-t-transparent motion-reduce:animate-none" />
       Harita yükleniyor…
     </div>
   );

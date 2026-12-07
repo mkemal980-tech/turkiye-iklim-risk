@@ -162,7 +162,7 @@ export default function MapWorkspace({
   }, [activeLayer, selectedLocation]);
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
+    <div className="relative h-screen w-screen overflow-hidden bg-[#eceae6] text-[#190a2d]">
       <MapView
         liveFeeds={liveFeeds}
         showEarthquakes={showEarthquakes}
@@ -190,6 +190,9 @@ export default function MapWorkspace({
         onPickProvince={(p) => inspectLocation(p.lat, p.lon, `${p.name} (${p.region})`, p, 8.8)}
         onPickCoordinate={(lat, lon, label) => inspectLocation(lat, lon, label, undefined, 9.2)}
         onOpenSources={() => setSourcesOpen(true)}
+        hasSelectedLocation={Boolean(selectedLocation)}
+        placeReport={placeReport}
+        selectedLabel={selectedLocation?.label ?? null}
         user={user}
         companyProfile={companyProfile}
         onOpenCompanyProfile={() => setProfileModalOpen(true)}

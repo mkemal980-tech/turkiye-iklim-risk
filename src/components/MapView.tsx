@@ -96,14 +96,14 @@ const TURKEY_BOUNDS: [[number, number], [number, number]] = [
 
 const FALLBACK_RASTER_STYLE: maplibregl.StyleSpecification = {
   version: 8,
-  name: 'Carto Dark Fallback',
+  name: 'Carto Light Fallback',
   sources: {
-    'carto-dark': {
+    'carto-light': {
       type: 'raster',
       tiles: [
-        'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
-        'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
-        'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
+        'https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png',
+        'https://b.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png',
+        'https://c.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png',
       ],
       tileSize: 256,
       attribution: '© OpenStreetMap contributors, © CARTO',
@@ -111,9 +111,9 @@ const FALLBACK_RASTER_STYLE: maplibregl.StyleSpecification = {
   },
   layers: [
     {
-      id: 'carto-dark-layer',
+      id: 'carto-light-layer',
       type: 'raster',
-      source: 'carto-dark',
+      source: 'carto-light',
       minzoom: 0,
       maxzoom: 19,
     },
@@ -139,34 +139,34 @@ function getBasemapStyle(): string | maplibregl.StyleSpecification {
         {
           id: 'background',
           type: 'background',
-          paint: { 'background-color': '#0b1220' },
+          paint: { 'background-color': '#f2f1ef' },
         },
         {
           id: 'water',
           type: 'fill',
           source: 'protomaps',
           'source-layer': 'water',
-          paint: { 'fill-color': '#0f2342' },
+          paint: { 'fill-color': '#e6eaee' },
         },
         {
           id: 'roads',
           type: 'line',
           source: 'protomaps',
           'source-layer': 'roads',
-          paint: { 'line-color': '#334155', 'line-width': 0.8 },
+          paint: { 'line-color': '#d4d4d4', 'line-width': 0.8 },
         },
         {
           id: 'boundaries',
           type: 'line',
           source: 'protomaps',
           'source-layer': 'boundaries',
-          paint: { 'line-color': '#64748b', 'line-width': 1 },
+          paint: { 'line-color': '#9aa0a6', 'line-width': 1 },
         },
       ],
     };
   }
 
-  return 'https://tiles.openfreemap.org/styles/dark';
+  return 'https://tiles.openfreemap.org/styles/positron';
 }
 
 export function MapView({
@@ -217,11 +217,16 @@ export function MapView({
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
     map.addControl(
       new maplibregl.AttributionControl({
-        compact: false,
+        compact: true,
         customAttribution: 'Açık Veri • Ticari Olmayan',
       }),
       'bottom-right'
     );
+    window.requestAnimationFrame(() => {
+      containerRef.current
+        ?.querySelector('.maplibregl-ctrl-attrib')
+        ?.classList.remove('maplibregl-compact-show');
+    });
 
     map.on('error', (e) => {
       if (!loadedRef.current && !fallbackAppliedRef.current && e?.error) {
@@ -270,9 +275,9 @@ export function MapView({
               5.5,
               '#ef4444',
             ],
-            'circle-opacity': 0.82,
-            'circle-stroke-width': 1.5,
-            'circle-stroke-color': '#0f172a',
+            'circle-opacity': 0.85,
+            'circle-stroke-width': 2,
+            'circle-stroke-color': '#ffffff',
           },
         });
       }
@@ -343,10 +348,10 @@ export function MapView({
           .setLngLat([coords[0], coords[1]])
           .setHTML(
             `<div class="space-y-1">
-              <div class="font-semibold text-sky-300">${props.title || 'Canlı Olay'}</div>
+              <div class="font-semibold text-[#190a2d]">${props.title || 'Canlı Olay'}</div>
               ${magLine}
-              <div class="text-slate-400">Kaynak: ${props.source || '-'}</div>
-              <div class="text-slate-400">${new Date(props.time).toLocaleString('tr-TR')}</div>
+              <div class="text-[#5c6b8a]">Kaynak: ${props.source || '-'}</div>
+              <div class="text-[#5c6b8a]">${new Date(props.time).toLocaleString('tr-TR')}</div>
             </div>`
           )
           .addTo(map);
@@ -376,11 +381,11 @@ export function MapView({
               .setLngLat([coords[0], coords[1]])
               .setHTML(
                 `<div class="space-y-1">
-                  <div class="font-semibold text-emerald-300">${p.name || 'Hava İstasyonu'}</div>
-                  <div class="text-slate-300">${[p.town, p.province].filter(Boolean).join(', ')}</div>
+                  <div class="font-semibold text-[#12826b]">${p.name || 'Hava İstasyonu'}</div>
+                  <div class="text-[#5c6b8a]">${[p.town, p.province].filter(Boolean).join(', ')}</div>
                   <div>HKİ (AQI): <b>${p.aqi ?? '-'}</b> ${p.dominant ? `(${p.dominant})` : ''}</div>
-                  ${metrics ? `<div class="text-[11px] text-slate-300">${metrics}</div>` : ''}
-                  <div class="text-[10px] text-slate-400">${p.source || ''}</div>
+                  ${metrics ? `<div class="text-[11px] text-[#5c6b8a]">${metrics}</div>` : ''}
+                  <div class="text-[10px] text-[#5c6b8a]">${p.source || ''}</div>
                 </div>`
               )
               .addTo(map);
@@ -395,10 +400,10 @@ export function MapView({
               .setLngLat([coords[0], coords[1]])
               .setHTML(
                 `<div class="space-y-1">
-                  <div class="font-semibold text-sky-300">${p.name || p.province}</div>
+                  <div class="font-semibold text-[#190a2d]">${p.name || p.province}</div>
                   <div>Doluluk: <b>%${p.occupancyPct}</b> (${p.status || '-'})${deltaText}</div>
-                  ${p.reservoirCount ? `<div class="text-slate-300">${p.reservoirCount} baraj/ölçüm noktası</div>` : ''}
-                  <div class="text-[10px] text-slate-400">${p.source || ''}</div>
+                  ${p.reservoirCount ? `<div class="text-[#5c6b8a]">${p.reservoirCount} baraj/ölçüm noktası</div>` : ''}
+                  <div class="text-[10px] text-[#5c6b8a]">${p.source || ''}</div>
                 </div>`
               )
               .addTo(map);
@@ -420,10 +425,10 @@ export function MapView({
             .setLngLat(e.lngLat)
             .setHTML(
               `<div class="space-y-1">
-                <div class="font-semibold text-rose-300">${p.name || 'Diri Fay Segmenti'}</div>
-                <div class="text-slate-200">Tür: ${translateSlipType(p.slip_type)}</div>
+                <div class="font-semibold text-rose-700">${p.name || 'Diri Fay Segmenti'}</div>
+                <div class="text-[#190a2d]">Tür: ${translateSlipType(p.slip_type)}</div>
                 ${p.net_slip_rate ? `<div>Kayma Hızı: <b>${p.net_slip_rate} mm/yıl</b></div>` : ''}
-                <div class="text-[10px] text-slate-400">${p.catalog_name || 'GEM / MTA'}</div>
+                <div class="text-[10px] text-[#5c6b8a]">${p.catalog_name || 'GEM / MTA'}</div>
               </div>`
             )
             .addTo(map);
@@ -640,8 +645,8 @@ export function MapView({
                 '#ef4444',
               ],
               'circle-opacity': opacity,
-              'circle-stroke-width': 1.2,
-              'circle-stroke-color': '#020617',
+              'circle-stroke-width': 1.5,
+              'circle-stroke-color': '#ffffff',
             },
           },
           beforeId
@@ -672,7 +677,7 @@ export function MapView({
               ],
               'circle-opacity': opacity,
               'circle-stroke-width': 1.8,
-              'circle-stroke-color': '#0f172a',
+              'circle-stroke-color': '#ffffff',
             },
           },
           beforeId
@@ -690,9 +695,9 @@ export function MapView({
                 'text-allow-overlap': false,
               },
               paint: {
-                'text-color': '#e2e8f0',
-                'text-halo-color': '#020617',
-                'text-halo-width': 1.5,
+                'text-color': '#190a2d',
+                'text-halo-color': '#ffffff',
+                'text-halo-width': 1.6,
               },
             },
             beforeId
@@ -972,7 +977,7 @@ export function MapView({
     if (!markerRef.current) {
       const el = document.createElement('div');
       el.className =
-        'h-4 w-4 rounded-full bg-sky-400 border-2 border-white shadow-[0_0_16px_rgba(56,189,248,0.9)]';
+        'h-4 w-4 rounded-full bg-[#18b495] border-2 border-white shadow-[0_0_0_5px_rgba(24,180,149,0.28),0_4px_12px_rgba(25,10,45,0.35)]';
       markerRef.current = new maplibregl.Marker({ element: el })
         .setLngLat([selectedLocation.lon, selectedLocation.lat])
         .addTo(map);
@@ -993,11 +998,8 @@ export function MapView({
   }, [flyToTarget]);
 
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full bg-[#eceae6]">
       <div ref={containerRef} className="h-full w-full" />
-      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-slate-700/70 bg-slate-950/80 px-3.5 py-1 text-[11px] text-slate-300 backdrop-blur-md">
-        Anlık hava, hava kalitesi (CAMS) ve taşkın (GloFAS) raporu için haritada herhangi bir noktaya tıklayın
-      </div>
     </div>
   );
 }
