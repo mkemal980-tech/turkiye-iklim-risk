@@ -1,4 +1,4 @@
-import { jsPDF } from 'jspdf';
+import { GState, jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { getPortalsForProvince } from '../data/turkeyIrapProfiles';
 import {
@@ -138,16 +138,65 @@ function ensureSpace(doc: jsPDF, currentY: number, neededHeight: number): number
   return currentY;
 }
 
+// Rigore marka renkleri
+const BRAND_NAVY: [number, number, number] = [11, 18, 34]; // #0B1222
+const BRAND_BLUE: [number, number, number] = [24, 48, 121]; // #183079
+const BRAND_SKY: [number, number, number] = [192, 209, 246]; // #C0D1F6
+const INK_MUTED: [number, number, number] = [100, 116, 139];
+const REPORT_TITLE = 'İklim ve Afet Risk & Fırsat Raporu';
+const PAGE_W = 210;
+const PAGE_H = 297;
+
 function drawSectionHeading(doc: jsPDF, title: string, y: number): number {
   const safeY = ensureSpace(doc, y, 18);
+  doc.setFillColor(...BRAND_BLUE);
+  doc.rect(14, safeY - 3.6, 1.2, 4.6, 'F');
   doc.setFont('Roboto', 'bold');
   doc.setFontSize(11);
-  doc.setTextColor(15, 23, 42);
-  doc.text(title, 14, safeY);
-  doc.setDrawColor(203, 213, 225);
-  doc.setLineWidth(0.3);
-  doc.line(14, safeY + 2, 196, safeY + 2);
-  return safeY + 6;
+  doc.setTextColor(...BRAND_NAVY);
+  doc.text(title, 17.5, safeY);
+  doc.setDrawColor(...BRAND_SKY);
+  doc.setLineWidth(0.35);
+  doc.line(14, safeY + 2.2, 196, safeY + 2.2);
+  return safeY + 6.5;
+}
+
+function fitText(doc: jsPDF, text: string, maxWidth: number): string {
+  if (doc.getTextWidth(text) <= maxWidth) return text;
+  let out = text;
+  while (out.length > 1 && doc.getTextWidth(`${out}…`) > maxWidth) out = out.slice(0, -1);
+  return `${out.trimEnd()}…`;
+}
+
+/** Sayfanın ortasına çapraz, kabartma (emboss) görünümlü "WORKCASE LAB" filigranı. */
+function drawEmbossedWatermark(doc: jsPDF): void {
+  const text = 'WORKCASE LAB';
+  const angle = 36;
+  const rad = (angle * Math.PI) / 180;
+  doc.setFont('Roboto', 'bold');
+  doc.setFontSize(78);
+  const w = doc.getTextWidth(text);
+  const capH = (78 * 0.3528) * 0.7; // yazı yüksekliği (mm), yaklaşık
+  const cx = PAGE_W / 2;
+  const cy = PAGE_H / 2 + 6;
+  // Metni merkeze al: taban çizgisi yönü (cos, -sin), dik yön (sin, cos)
+  const x0 = cx - (w / 2) * Math.cos(rad) + (capH / 2) * Math.sin(rad);
+  const y0 = cy + (w / 2) * Math.sin(rad) + (capH / 2) * Math.cos(rad);
+
+  const layer = (dx: number, dy: number, color: [number, number, number], opacity: number) => {
+    doc.setGState(new GState({ opacity }));
+    doc.setTextColor(...color);
+    doc.text(text, x0 + dx, y0 + dy, { angle });
+  };
+
+  doc.saveGraphicsState();
+  // Filigran içeriğin üstüne yarı saydam basılır; beyaz "ışık" katmanı kullanılmaz,
+  // aksi halde altındaki tablo metnini soldurur. Kabartma hissini koyu gölge kenarı verir.
+  layer(0.7, 0.7, BRAND_NAVY, 0.07); // gölge (sağ-alt)
+  layer(0.3, 0.3, BRAND_BLUE, 0.05); // yumuşak geçiş
+  layer(0, 0, BRAND_SKY, 0.2); // yüzey
+  doc.restoreGraphicsState();
+  doc.setGState(new GState({ opacity: 1 }));
 }
 
 export async function exportLocationRiskPdf({
@@ -178,42 +227,92 @@ export async function exportLocationRiskPdf({
     timeStyle: 'short',
   });
 
-  // 1. Header Banner
-  doc.setFillColor(15, 23, 42);
-  doc.rect(0, 0, 210, 32, 'F');
-  doc.setFillColor(14, 165, 233);
-  doc.rect(0, 32, 210, 1.4, 'F');
+  // 1. Kapak başlığı (Rigore)
+  const reportNo = `IR-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(
+    now.getDate()
+  ).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(
+    2,
+    '0'
+  )}${location.province ? `-${String(location.province.plate).padStart(2, '0')}` : ''}`;
+
+  doc.setFillColor(...BRAND_NAVY);
+  doc.rect(0, 0, PAGE_W, 40, 'F');
+  // sağ tarafta marka mavisi vurgu bloğu
+  doc.setFillColor(...BRAND_BLUE);
+  doc.rect(150, 0, 60, 40, 'F');
+  doc.setFillColor(...BRAND_SKY);
+  doc.rect(0, 40, PAGE_W, 0.9, 'F');
 
   doc.setFont('Roboto', 'bold');
-  doc.setFontSize(15);
+  doc.setFontSize(8);
+  doc.setTextColor(...BRAND_SKY);
+  doc.text('İKLİM RİSKİ  ·  WORKCASE LAB', 14, 11, { charSpace: 0.6 });
+
+  doc.setFontSize(18);
   doc.setTextColor(255, 255, 255);
-  doc.text('TÜRKİYE İKLİM VE AFET RİSK & FIRSAT RAPORU', 14, 13);
+  doc.text(REPORT_TITLE, 14, 22);
 
   doc.setFont('Roboto', 'normal');
-  doc.setFontSize(9.5);
+  doc.setFontSize(9);
+  doc.setTextColor(...BRAND_SKY);
+  doc.text('ISO 14091 · TSRS S2 Fiziksel Risk Değerlendirmesi · Türkiye', 14, 29);
+  doc.setFontSize(7.5);
   doc.setTextColor(148, 163, 184);
-  doc.text('WorkCase Lab • iklim.workcaselab.com.tr • ISO 14091 / TSRS S2 Fiziksel Risk Raporu', 14, 20);
-  const headerSubline = isCustomProfile
-    ? `Tesis: ${companyProfile?.companyName || companyAssessment?.sectorLabel}${
-        companyProfile?.facilityName ? ` — ${companyProfile.facilityName}` : ''
-      } • Konum: ${location.label}`
-    : `Konum: ${location.label}`;
-  doc.text(headerSubline, 14, 26);
+  doc.text('iklim.workcaselab.com.tr', 14, 35);
 
-  doc.setFontSize(8.5);
-  doc.setTextColor(226, 232, 240);
-  doc.text(`Tarih: ${timestampStr}`, 196, 13, { align: 'right' });
-  if (user?.email) {
-    doc.text(`Kullanıcı: ${user.fullName || user.email}`, 196, 19, { align: 'right' });
-  }
-  doc.text(
-    `Koordinat: ${location.lat.toFixed(4)}°K, ${location.lon.toFixed(4)}°D`,
-    196,
-    25,
-    { align: 'right' }
-  );
+  const metaRight = (label: string, value: string, yy: number) => {
+    doc.setFont('Roboto', 'normal');
+    doc.setFontSize(6.5);
+    doc.setTextColor(...BRAND_SKY);
+    doc.text(label, 196, yy, { align: 'right', charSpace: 0.4 });
+    doc.setFont('Roboto', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(255, 255, 255);
+    doc.text(value, 196, yy + 4.4, { align: 'right' });
+  };
+  metaRight('RAPOR NO', reportNo, 11);
+  metaRight('RAPOR TARİHİ', timestampStr, 24);
 
-  let y = 41;
+  // Künye kutusu
+  const infoTop = 46;
+  const infoH = 17;
+  doc.setFillColor(243, 246, 252);
+  doc.setDrawColor(...BRAND_SKY);
+  doc.setLineWidth(0.3);
+  doc.roundedRect(14, infoTop, 182, infoH, 2, 2, 'FD');
+
+  const infoCells: Array<[string, string]> = [
+    [isCustomProfile ? 'TESİS' : 'KONUM', isCustomProfile
+      ? `${companyProfile?.companyName || companyAssessment?.sectorLabel || ''}${
+          companyProfile?.facilityName ? ` — ${companyProfile.facilityName}` : ''
+        }`
+      : location.label],
+    ['KOORDİNAT', `${location.lat.toFixed(4)}° K, ${location.lon.toFixed(4)}° D`],
+    [
+      'İL / BÖLGE',
+      location.province ? `${location.province.name} · ${location.province.region}` : 'Belirtilmedi',
+    ],
+    ['HAZIRLAYAN', user ? user.fullName || user.email || '—' : 'Misafir kullanıcı'],
+  ];
+  const colW = [58, 40, 42, 42];
+  let cx = 14;
+  infoCells.forEach(([label, value], idx) => {
+    if (idx > 0) {
+      doc.setDrawColor(...BRAND_SKY);
+      doc.line(cx, infoTop + 3, cx, infoTop + infoH - 3);
+    }
+    doc.setFont('Roboto', 'normal');
+    doc.setFontSize(6.3);
+    doc.setTextColor(...INK_MUTED);
+    doc.text(label, cx + 4, infoTop + 6, { charSpace: 0.4 });
+    doc.setFont('Roboto', 'bold');
+    doc.setFontSize(8.6);
+    doc.setTextColor(...BRAND_NAVY);
+    doc.text(fitText(doc, value, colW[idx] - 7), cx + 4, infoTop + 12);
+    cx += colW[idx];
+  });
+
+  let y = 72;
 
   // 2. Konum & Anlık Özet
   y = drawSectionHeading(doc, `${sectionNo++}. Konum Özeti ve Aktif Katman Bilgisi`, y);
@@ -253,7 +352,7 @@ export async function exportLocationRiskPdf({
 
   autoTable(doc, {
     startY: y,
-    margin: { left: 14, right: 14 },
+    margin: { left: 14, right: 14, top: 16, bottom: 22 },
     theme: 'grid',
     styles: {
       font: 'Roboto',
@@ -313,7 +412,7 @@ export async function exportLocationRiskPdf({
 
   autoTable(doc, {
     startY: y,
-    margin: { left: 14, right: 14 },
+    margin: { left: 14, right: 14, top: 16, bottom: 22 },
     theme: 'grid',
     styles: {
       font: 'Roboto',
@@ -372,7 +471,7 @@ export async function exportLocationRiskPdf({
 
     autoTable(doc, {
       startY: y,
-      margin: { left: 14, right: 14 },
+      margin: { left: 14, right: 14, top: 16, bottom: 22 },
       theme: 'grid',
       styles: {
         font: 'Roboto',
@@ -447,7 +546,7 @@ export async function exportLocationRiskPdf({
 
     autoTable(doc, {
       startY: y,
-      margin: { left: 14, right: 14 },
+      margin: { left: 14, right: 14, top: 16, bottom: 22 },
       theme: 'grid',
       styles: {
         font: 'Roboto',
@@ -468,7 +567,7 @@ export async function exportLocationRiskPdf({
 
     autoTable(doc, {
       startY: y,
-      margin: { left: 14, right: 14 },
+      margin: { left: 14, right: 14, top: 16, bottom: 22 },
       theme: 'striped',
       styles: {
         font: 'Roboto',
@@ -479,7 +578,7 @@ export async function exportLocationRiskPdf({
       headStyles: {
         font: 'Roboto',
         fontStyle: 'bold',
-        fillColor: [15, 23, 42],
+        fillColor: BRAND_BLUE,
         textColor: [255, 255, 255],
       },
       head: [
@@ -570,7 +669,7 @@ export async function exportLocationRiskPdf({
 
     autoTable(doc, {
       startY: y,
-      margin: { left: 14, right: 14 },
+      margin: { left: 14, right: 14, top: 16, bottom: 22 },
       theme: 'striped',
       styles: {
         font: 'Roboto',
@@ -581,7 +680,7 @@ export async function exportLocationRiskPdf({
       headStyles: {
         font: 'Roboto',
         fontStyle: 'bold',
-        fillColor: [15, 23, 42],
+        fillColor: BRAND_BLUE,
         textColor: [255, 255, 255],
       },
       columnStyles: {
@@ -669,7 +768,7 @@ export async function exportLocationRiskPdf({
 
     autoTable(doc, {
       startY: y,
-      margin: { left: 14, right: 14 },
+      margin: { left: 14, right: 14, top: 16, bottom: 22 },
       theme: 'grid',
       styles: {
         font: 'Roboto',
@@ -690,7 +789,7 @@ export async function exportLocationRiskPdf({
 
     autoTable(doc, {
       startY: y,
-      margin: { left: 14, right: 14 },
+      margin: { left: 14, right: 14, top: 16, bottom: 22 },
       theme: 'striped',
       styles: {
         font: 'Roboto',
@@ -701,7 +800,7 @@ export async function exportLocationRiskPdf({
       headStyles: {
         font: 'Roboto',
         fontStyle: 'bold',
-        fillColor: [15, 23, 42],
+        fillColor: BRAND_BLUE,
         textColor: [255, 255, 255],
       },
       head: [
@@ -754,7 +853,7 @@ export async function exportLocationRiskPdf({
 
     autoTable(doc, {
       startY: y,
-      margin: { left: 14, right: 14 },
+      margin: { left: 14, right: 14, top: 16, bottom: 22 },
       theme: 'striped',
       styles: {
         font: 'Roboto',
@@ -765,7 +864,7 @@ export async function exportLocationRiskPdf({
       headStyles: {
         font: 'Roboto',
         fontStyle: 'bold',
-        fillColor: [15, 23, 42],
+        fillColor: BRAND_BLUE,
         textColor: [255, 255, 255],
       },
       columnStyles: {
@@ -796,7 +895,7 @@ export async function exportLocationRiskPdf({
     y = drawSectionHeading(doc, `${sectionNo++}. Kısa Dönem 7 Günlük Çoklu Tehlike Risk Özeti`, y);
     autoTable(doc, {
       startY: y,
-      margin: { left: 14, right: 14 },
+      margin: { left: 14, right: 14, top: 16, bottom: 22 },
       theme: 'striped',
       styles: {
         font: 'Roboto',
@@ -807,7 +906,7 @@ export async function exportLocationRiskPdf({
       headStyles: {
         font: 'Roboto',
         fontStyle: 'bold',
-        fillColor: [15, 23, 42],
+        fillColor: BRAND_BLUE,
         textColor: [255, 255, 255],
       },
       columnStyles: {
@@ -851,7 +950,7 @@ export async function exportLocationRiskPdf({
 
     autoTable(doc, {
       startY: y,
-      margin: { left: 14, right: 14 },
+      margin: { left: 14, right: 14, top: 16, bottom: 22 },
       theme: 'grid',
       styles: {
         font: 'Roboto',
@@ -875,7 +974,7 @@ export async function exportLocationRiskPdf({
     y = drawSectionHeading(doc, `${sectionNo++}. 7 Günlük Meteorolojik Tahmin (ECMWF / ICON)`, y);
     autoTable(doc, {
       startY: y,
-      margin: { left: 14, right: 14 },
+      margin: { left: 14, right: 14, top: 16, bottom: 22 },
       theme: 'striped',
       styles: {
         font: 'Roboto',
@@ -886,7 +985,7 @@ export async function exportLocationRiskPdf({
       headStyles: {
         font: 'Roboto',
         fontStyle: 'bold',
-        fillColor: [15, 23, 42],
+        fillColor: BRAND_BLUE,
         textColor: [255, 255, 255],
       },
       head: [['Tarih', 'Hava Durumu', 'Min (°C)', 'Maks (°C)', 'Yağış (mm)', 'Rüzgâr Hamlesi']],
@@ -923,7 +1022,7 @@ export async function exportLocationRiskPdf({
   if (nearbyQuakes.length > 0) {
     autoTable(doc, {
       startY: y,
-      margin: { left: 14, right: 14 },
+      margin: { left: 14, right: 14, top: 16, bottom: 22 },
       theme: 'striped',
       styles: {
         font: 'Roboto',
@@ -934,7 +1033,7 @@ export async function exportLocationRiskPdf({
       headStyles: {
         font: 'Roboto',
         fontStyle: 'bold',
-        fillColor: [15, 23, 42],
+        fillColor: BRAND_BLUE,
         textColor: [255, 255, 255],
       },
       head: [['Tarih / Saat', 'Büyüklük', 'Derinlik', 'Uzaklık', 'Konum', 'Kaynak']],
@@ -972,7 +1071,7 @@ export async function exportLocationRiskPdf({
     y = drawSectionHeading(doc, `${sectionNo++}. İlgili Resmî Kurum ve İRAP Kaynakları`, y);
     autoTable(doc, {
       startY: y,
-      margin: { left: 14, right: 14 },
+      margin: { left: 14, right: 14, top: 16, bottom: 22 },
       theme: 'grid',
       styles: {
         font: 'Roboto',
@@ -990,28 +1089,51 @@ export async function exportLocationRiskPdf({
     });
   }
 
-  // Page Footers on every page
+  // Her sayfada: kabartma filigran, devam sayfası başlığı ve altbilgi
   const pageCount = doc.getNumberOfPages();
   for (let i = 1; i <= pageCount; i += 1) {
     doc.setPage(i);
-    doc.setDrawColor(226, 232, 240);
-    doc.setLineWidth(0.3);
-    doc.line(14, 281, 196, 281);
+    drawEmbossedWatermark(doc);
 
-    doc.setFont('Roboto', 'normal');
+    if (i > 1) {
+      doc.setFillColor(...BRAND_NAVY);
+      doc.rect(0, 0, PAGE_W, 2.2, 'F');
+      doc.setFont('Roboto', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...BRAND_NAVY);
+      doc.text(REPORT_TITLE, 14, 8);
+      doc.setFont('Roboto', 'normal');
+      doc.setTextColor(...INK_MUTED);
+      doc.text(fitText(doc, `${location.label} · ${reportNo}`, 100), 196, 8, { align: 'right' });
+      doc.setDrawColor(...BRAND_SKY);
+      doc.setLineWidth(0.3);
+      doc.line(14, 10.5, 196, 10.5);
+    }
+
+    doc.setDrawColor(...BRAND_SKY);
+    doc.setLineWidth(0.35);
+    doc.line(14, 280, 196, 280);
+
+    doc.setFont('Roboto', 'bold');
     doc.setFontSize(7.5);
-    doc.setTextColor(100, 116, 139);
+    doc.setTextColor(...BRAND_BLUE);
+    doc.text('WorkCase Lab', 14, 284.5);
+    doc.setFont('Roboto', 'normal');
+    doc.setTextColor(...INK_MUTED);
+    doc.text('· iklim.workcaselab.com.tr', 14 + doc.getTextWidth('WorkCase Lab') + 1, 284.5);
+    doc.text(`Rapor No: ${reportNo}`, 196, 284.5, { align: 'right' });
+
+    doc.setFontSize(6.6);
     doc.text(
-      'Bu rapor açık veri kaynakları (AFAD, Kandilli, MGM, ÇŞİDB SİM, Copernicus, Open-Meteo, WRI, EFEHR, WorldClim) ile bilgilendirme amaçlı üretilmiştir.',
+      'Açık veri (AFAD, Kandilli, MGM, ÇŞİDB SİM, Copernicus, Open-Meteo, WRI, EFEHR, WorldClim) ile bilgilendirme amaçlı üretilmiştir.',
       14,
-      286
+      288.5
     );
-    doc.text(
-      'Resmî afet, acil durum ve tahliye kararları için AFAD ve MGM duyurularını esas alınız.',
-      14,
-      290
-    );
-    doc.text(`Sayfa ${i} / ${pageCount}`, 196, 290, { align: 'right' });
+    doc.text('Resmî afet, acil durum ve tahliye kararları için AFAD ve MGM duyurularını esas alınız.', 14, 291.8);
+    doc.setFont('Roboto', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...BRAND_NAVY);
+    doc.text(`${i} / ${pageCount}`, 196, 291.8, { align: 'right' });
   }
 
   const slug = toAsciiSlug(location.province?.name || location.label) || 'konum';
